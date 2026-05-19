@@ -456,14 +456,14 @@
     </h2>
     <p class="section-desc">
       Created by a superuser and assigned to a store. Logs in via magic link.
-      The store-owner dashboard is <strong>planned but not yet implemented</strong> — the routes below reflect what exists today.
+      After login, lands on their personal dashboard showing all stores they manage.
     </p>
 
     <div class="access-box">
       <h3>How to access as store owner</h3>
       <p>1. A superuser creates the owner account at <code>/admin/users/new</code> — specifying the owner's email and their store.</p>
       <p>2. The superuser copies the generated login URL and sends it to the owner (e.g. via text or email).</p>
-      <p>3. The owner opens the link: <code>/users/log-in/:token</code> — they are logged in and land on <code>/</code>.</p>
+      <p>3. The owner opens the link: <code>/users/log-in/:token</code> — they are logged in and redirected to <code>/dashboard</code>.</p>
       <p>4. If the link expires, they can request a new one at <code>/users/log-in</code>, or a superuser can regenerate it from <code>/admin/users/:id</code>.</p>
     </div>
 
@@ -475,58 +475,71 @@
           <h3>Receive and open magic link</h3>
           <p>Superuser creates the account and shares the one-time URL. Owner clicks it to log in.</p>
           <span class="route">GET /users/log-in/:token</span>
-          <p class="note">Redirected to / after login.</p>
+          <p class="note">Redirected to /dashboard after login.</p>
         </div>
       </div>
 
       <div class="step">
         <div class="step-num step-num-so">2</div>
         <div class="step-body">
-          <h3>Home page</h3>
-          <p>Currently the generic landing page. A store-owner dashboard is planned here or at a dedicated route once that UI is built.</p>
-          <span class="route">GET /</span>
+          <h3>Dashboard</h3>
+          <p>Grid of store cards — one per store the owner is assigned to. Each card shows the store name, number of open positions, and a role badge (owner / manager). Click a card to manage that store.</p>
+          <span class="route">GET /dashboard</span>
+          <p class="note">If no stores are assigned yet, shows an empty state prompting them to contact the platform admin.</p>
         </div>
       </div>
 
       <div class="step">
         <div class="step-num step-num-so">3</div>
         <div class="step-body">
-          <h3>Account settings</h3>
-          <p>Update email address. Email changes require confirmation via a token link sent to the new address.</p>
-          <span class="route">GET /users/settings</span>
-          <span class="route">PUT /users/settings</span>
-          <span class="route">GET /users/settings/confirm-email/:token</span>
+          <h3>Store overview</h3>
+          <p>Stat cards for open positions and total postings. Quick links to manage job postings and view the QR code. All data is scoped — owners can only see their own stores.</p>
+          <span class="route">GET /stores/:id</span>
+          <p class="note">Accessing a store the user is not assigned to redirects back to /dashboard.</p>
         </div>
       </div>
 
       <div class="step">
         <div class="step-num step-num-so">4</div>
         <div class="step-body">
-          <h3>Store owner dashboard <span class="stub">Planned</span></h3>
-          <p>Future: view job postings, open/close roles, review incoming applications, update application status (new → reviewed → shortlisted → rejected).</p>
-          <p class="note">Not yet implemented. Context layer (Jobs, Stores contexts) is ready.</p>
+          <h3>Manage job postings</h3>
+          <p>List all job postings for the store with status badges and employment type chips. Create new postings or edit existing ones via a slide-in form panel. Toggle postings between open, paused, and closed.</p>
+          <span class="route">GET /stores/:id/job-postings</span>
+          <span class="route">GET /stores/:id/job-postings/new</span>
+          <span class="route">GET /stores/:id/job-postings/:posting_id/edit</span>
+          <p class="note">All three actions are handled by a single LiveView (<code>Owner.JobPostingsLive</code>) with different live_actions.</p>
         </div>
       </div>
 
       <div class="step">
         <div class="step-num step-num-so">5</div>
         <div class="step-body">
-          <h3>Log out</h3>
-          <p>Session is destroyed. Remember-me cookie is cleared.</p>
+          <h3>QR code</h3>
+          <p>Full-page QR code display. The SVG is generated server-side and rendered inline. Shows the apply URL in a copyable field. Download link to the raw SVG for printing.</p>
+          <span class="route">GET /stores/:id/qr-code</span>
+          <p class="note">The QR encodes <code>/apply/:store_slug</code> — the public applicant URL. Raw SVG download remains at <code>/stores/:id/qr</code>.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num step-num-so">6</div>
+        <div class="step-body">
+          <h3>Account settings &amp; log out</h3>
+          <p>Update email address (confirmation required). Log out destroys the session and clears the remember-me cookie.</p>
+          <span class="route">GET /users/settings</span>
           <span class="route">DELETE /users/log-out</span>
-          <p class="note">Redirected to / after logout.</p>
         </div>
       </div>
 
     </div>
 
-    <h2 class="routes-heading">Store owner routes (current)</h2>
+    <h2 class="routes-heading">Store owner routes</h2>
     <table>
       <thead>
         <tr>
           <th>Method</th>
           <th>Path</th>
-          <th>Controller / LiveView</th>
+          <th>LiveView / Controller</th>
           <th>Purpose</th>
         </tr>
       </thead>
@@ -534,9 +547,15 @@
         <tr><td><span class="method get">GET</span></td><td><code>/users/log-in/:token</code></td><td>UserSessionController#confirm</td><td>Consume magic link, establish session</td></tr>
         <tr><td><span class="method get">GET</span></td><td><code>/users/log-in</code></td><td>UserSessionController#new</td><td>Request a new magic link</td></tr>
         <tr><td><span class="method post">POST</span></td><td><code>/users/log-in</code></td><td>UserSessionController#create</td><td>Submit email for magic link</td></tr>
-        <tr><td><span class="method get">GET</span></td><td><code>/users/settings</code></td><td>UserSettingsController#edit</td><td>View account settings</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/dashboard</code></td><td>Owner.DashboardLive</td><td>Store grid — post-login landing</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/stores/:id</code></td><td>Owner.StoreLive</td><td>Store overview + quick links</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/stores/:id/qr-code</code></td><td>Owner.QRLive</td><td>QR code display + download</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/stores/:id/job-postings</code></td><td>Owner.JobPostingsLive</td><td>List job postings</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/stores/:id/job-postings/new</code></td><td>Owner.JobPostingsLive (:new)</td><td>Create job posting</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/stores/:id/job-postings/:posting_id/edit</code></td><td>Owner.JobPostingsLive (:edit)</td><td>Edit job posting</td></tr>
+        <tr><td><span class="method get">GET</span></td><td><code>/stores/:id/qr</code></td><td>StoreQRController#show</td><td>Raw SVG download</td></tr>
+        <tr><td><span class="method get">GET</span></td><td><code>/users/settings</code></td><td>UserSettingsController#edit</td><td>Account settings</td></tr>
         <tr><td><span class="method put">PUT</span></td><td><code>/users/settings</code></td><td>UserSettingsController#update</td><td>Update email</td></tr>
-        <tr><td><span class="method get">GET</span></td><td><code>/users/settings/confirm-email/:token</code></td><td>UserSettingsController#confirm_email</td><td>Confirm new email address</td></tr>
         <tr><td><span class="method del">DELETE</span></td><td><code>/users/log-out</code></td><td>UserSessionController#delete</td><td>Log out, clear session</td></tr>
       </tbody>
     </table>
@@ -551,8 +570,8 @@
       <span class="badge badge-ap">Public</span>
     </h2>
     <p class="section-desc">
-      No account. No install. Scans the store QR code with their phone and fills out the form.
-      The application form itself is <strong>in progress</strong> — the route resolves but shows a placeholder.
+      No account. No install. Scans the store QR code with their phone and fills out the multi-step wizard.
+      Mobile-first design — optimised for one-handed use on a phone screen.
     </p>
 
     <div class="access-box">
@@ -561,7 +580,8 @@
         <li>Navigate directly to <code>/apply/&lt;store-slug&gt;</code> in a browser (replace <code>&lt;store-slug&gt;</code> with an existing store's slug from <code>/admin/stores</code>).</li>
         <li>Or scan the printed QR code from the store detail page — it encodes the same URL.</li>
         <li>No login is required. The page loads for any visitor.</li>
-        <li>If the slug doesn't match any store, the user is redirected to <code>/</code> with an error flash.</li>
+        <li>If the slug doesn't match any store, a "Store not found" message is shown in place of the wizard.</li>
+        <li>If the store has no open postings, the wizard shows an empty state instead of step 1.</li>
       </ul>
     </div>
 
@@ -572,57 +592,68 @@
         <div class="step-body">
           <h3>Scan QR code in store</h3>
           <p>Applicant uses their phone camera to scan the QR code printed and displayed at the store. The QR encodes the full URL to the store's application page.</p>
-          <p class="note">QR code is generated per store and printed from the superuser's admin panel.</p>
+          <p class="note">QR code is generated per store from the store detail page (superuser admin) or the owner QR page.</p>
         </div>
       </div>
 
       <div class="step">
         <div class="step-num step-num-ap">2</div>
         <div class="step-body">
-          <h3>Store landing page</h3>
-          <p>Phone browser opens the store-scoped application URL. The store name is displayed. The application form loads (currently shows a placeholder).</p>
+          <h3>Step 1 — Select role(s)</h3>
+          <p>Phone browser opens the store-scoped URL. The wizard loads, showing the store name and checkbox cards for each open job posting. "Similar" positions are grouped below primary roles.</p>
           <span class="route">GET /apply/:store_slug</span>
-          <p class="note">If the store slug is invalid, the user is redirected to / with an error.</p>
+          <p class="note">At least one role must be selected to proceed.</p>
         </div>
       </div>
 
       <div class="step">
         <div class="step-num step-num-ap">3</div>
         <div class="step-body">
-          <h3>Fill out application form <span class="stub">Planned</span></h3>
-          <p>Applicant provides: name, contact details, availability, and selects from open roles (full roles and "similar" roles) for this store. Optionally attaches a resume or pastes text.</p>
+          <h3>Step 2 — Contact details</h3>
+          <p>Full name and phone number (required). Email address is optional. All validated client-side before advancing.</p>
         </div>
       </div>
 
       <div class="step">
         <div class="step-num step-num-ap">4</div>
         <div class="step-body">
-          <h3>Written communication screen <span class="stub">Planned</span></h3>
-          <p>Applicant answers a short written question. Response is later reviewed by the store owner against the store's communication prompt.</p>
+          <h3>Step 3 — Availability</h3>
+          <p>When can you start (free text or date). Preferred hours radio: full-time / part-time / casual.</p>
         </div>
       </div>
 
       <div class="step">
         <div class="step-num step-num-ap">5</div>
         <div class="step-body">
-          <h3>Screening questions <span class="stub">Planned</span></h3>
-          <p>Active screening questions attached to the job posting are presented (yes/no or short answer). E.g. "Are you available on weekends?"</p>
+          <h3>Step 4 — Resume</h3>
+          <p>Two-tab toggle: upload a PDF / DOCX file, or type experience as free text. Either is optional — applicants without a resume can still submit.</p>
         </div>
       </div>
 
       <div class="step">
         <div class="step-num step-num-ap">6</div>
         <div class="step-body">
-          <h3>Video introduction <span class="stub">Planned</span></h3>
-          <p>Optional short video recorded in the browser. Displayed on the application when the store owner reviews it.</p>
+          <h3>Step 5 — Communication prompt (conditional)</h3>
+          <p>Shown if any selected posting has a <code>communication_prompt</code>, or if the store has a <code>default_communication_prompt</code>. Applicant writes a short response to a question set by the store owner (e.g. "Why do you want to work here?").</p>
+          <p class="note">Skipped entirely if no prompt is configured.</p>
         </div>
       </div>
 
       <div class="step">
         <div class="step-num step-num-ap">7</div>
         <div class="step-body">
-          <h3>Submission confirmation <span class="stub">Planned</span></h3>
-          <p>Application is saved. Applicant sees a "thanks for applying" message. No account created — applicant does not receive any login credentials.</p>
+          <h3>Step 5.5 — Video introduction (conditional)</h3>
+          <p>Shown only if any selected posting has <code>video_required: true</code>. File input with <code>accept="video/*" capture="user"</code> — on mobile this opens the camera directly.</p>
+          <p class="note">Skipped if no selected posting requires video.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num step-num-ap">8</div>
+        <div class="step-body">
+          <h3>Step 6 — Confirmation</h3>
+          <p>On submit the wizard sends the collected data to the LiveView via <code>pushEvent</code>. A confirmation screen replaces the wizard: "Application received! Thank you for applying at {store name}." No account is created.</p>
+          <p class="note">Application persistence is stubbed — the <code>Applications</code> context has not yet been built. The confirmation screen shows regardless; data is not stored until the backend context lands.</p>
         </div>
       </div>
 
@@ -639,8 +670,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td><span class="method live">LIVE</span></td><td><code>/apply/:store_slug</code></td><td>ApplyLive</td><td>Store-scoped application page</td></tr>
-        <tr><td><span class="method live">LIVE</span></td><td><code>/</code></td><td>HomeLive</td><td>Generic landing (no applicant-specific content yet)</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/apply/:store_slug</code></td><td>ApplyLive + Apply.svelte</td><td>Multi-step application wizard</td></tr>
       </tbody>
     </table>
   </section>
@@ -664,7 +694,7 @@
       </thead>
       <tbody>
         <tr><td><span class="method live">LIVE</span></td><td><code>/</code></td><td>Public</td><td>HomeLive</td><td>Generic landing</td></tr>
-        <tr><td><span class="method live">LIVE</span></td><td><code>/apply/:store_slug</code></td><td>Public</td><td>ApplyLive</td><td>Applicant QR landing</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/apply/:store_slug</code></td><td>Public</td><td>ApplyLive + Apply.svelte</td><td>Multi-step application wizard</td></tr>
         <tr><td><span class="method get">GET</span></td><td><code>/users/log-in</code></td><td>Public</td><td>UserSessionController#new</td><td>Magic link request form</td></tr>
         <tr><td><span class="method post">POST</span></td><td><code>/users/log-in</code></td><td>Public</td><td>UserSessionController#create</td><td>Submit email</td></tr>
         <tr><td><span class="method get">GET</span></td><td><code>/users/log-in/:token</code></td><td>Public</td><td>UserSessionController#confirm</td><td>Consume magic link token</td></tr>
@@ -681,9 +711,15 @@
         <tr><td><span class="method live">LIVE</span></td><td><code>/admin/users/:id</code></td><td>Superuser</td><td>Admin.UserShowLive</td><td>Manage user</td></tr>
         <tr><td><span class="method live">LIVE</span></td><td><code>/admin/stores</code></td><td>Superuser</td><td>Admin.StoresLive</td><td>All stores list</td></tr>
         <tr><td><span class="method live">LIVE</span></td><td><code>/admin/stores/new</code></td><td>Superuser</td><td>Admin.StoreNewLive</td><td>Create store</td></tr>
-        <tr><td><span class="method live">LIVE</span></td><td><code>/admin/stores/:id</code></td><td>Superuser</td><td>Admin.StoreShowLive</td><td>Manage store + QR</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/admin/stores/:id</code></td><td>Superuser</td><td>Admin.StoreShowLive</td><td>Manage store + inline QR preview</td></tr>
         <tr><td><span class="method live">LIVE</span></td><td><code>/admin/screening-questions</code></td><td>Superuser</td><td>Admin.ScreeningQuestionsLive</td><td>Question library</td></tr>
         <tr><td><span class="method live">LIVE</span></td><td><code>/admin/screening-questions/new</code></td><td>Superuser</td><td>Admin.ScreeningQuestionNewLive</td><td>Add question</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/dashboard</code></td><td>Owner</td><td>Owner.DashboardLive</td><td>Store grid — post-login landing</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/stores/:id</code></td><td>Owner</td><td>Owner.StoreLive</td><td>Store overview + stat cards</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/stores/:id/qr-code</code></td><td>Owner</td><td>Owner.QRLive</td><td>QR display + copy URL + download</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/stores/:id/job-postings</code></td><td>Owner</td><td>Owner.JobPostingsLive</td><td>List / create / edit job postings</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/stores/:id/job-postings/new</code></td><td>Owner</td><td>Owner.JobPostingsLive (:new)</td><td>Create posting (slide-in form)</td></tr>
+        <tr><td><span class="method live">LIVE</span></td><td><code>/stores/:id/job-postings/:id/edit</code></td><td>Owner</td><td>Owner.JobPostingsLive (:edit)</td><td>Edit posting (slide-in form)</td></tr>
       </tbody>
     </table>
   </section>

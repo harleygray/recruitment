@@ -1,13 +1,24 @@
 <script>
   let { posting = null, onSubmit, onCancel, errors = {} } = $props()
 
-  let title = $state(posting?.title ?? '')
-  let description = $state(posting?.description ?? '')
-  let employment_type = $state(posting?.employment_type ?? 'casual')
-  let status = $state(posting?.status ?? 'open')
-  let is_similar = $state(posting?.is_similar ?? false)
-  let video_required = $state(posting?.video_required ?? false)
-  let communication_prompt = $state(posting?.communication_prompt ?? '')
+  let title = $state('')
+  let description = $state('')
+  let employment_type = $state('casual')
+  let status = $state('open')
+  let is_similar = $state(false)
+  let video_required = $state(false)
+  let communication_prompt = $state('')
+
+  // Reset form fields whenever posting prop changes (new vs edit)
+  $effect(() => {
+    title = posting?.title ?? ''
+    description = posting?.description ?? ''
+    employment_type = posting?.employment_type ?? 'casual'
+    status = posting?.status ?? 'open'
+    is_similar = posting?.is_similar ?? false
+    video_required = posting?.video_required ?? false
+    communication_prompt = posting?.communication_prompt ?? ''
+  })
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -73,7 +84,7 @@
           errors.title
             ? "border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-100"
             : "border-gray-300 focus:border-violet-500 focus:ring-2 focus:ring-violet-100"
-        ]}
+        ].join(' ')}
         required
       />
       {#if errors.title}

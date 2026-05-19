@@ -33,7 +33,7 @@
             <div class={[
               "h-1 w-full",
               store.role === "owner" ? "bg-violet-500" : "bg-emerald-500"
-            ]}></div>
+            ].join(' ')}></div>
 
             <div class="p-6 flex flex-col flex-1">
               <!-- Store name + role badge -->
@@ -44,7 +44,7 @@
                   store.role === "owner"
                     ? "bg-violet-100 text-violet-700"
                     : "bg-emerald-100 text-emerald-700"
-                ]}>
+                ].join(' ')}>
                   {store.role}
                 </span>
               </div>

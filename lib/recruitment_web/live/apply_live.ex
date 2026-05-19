@@ -3,6 +3,7 @@ defmodule RecruitmentWeb.ApplyLive do
   alias Recruitment.Stores
   alias Recruitment.Jobs
 
+  @impl true
   def mount(%{"store_slug" => slug}, _session, socket) do
     case Stores.get_store_by_slug(slug) do
       nil ->
@@ -27,9 +28,10 @@ defmodule RecruitmentWeb.ApplyLive do
     end
   end
 
-  def handle_event("submit_application", params, socket) do
+  @impl true
+  def handle_event("submit_application", _params, socket) do
     # Applications context does not exist yet — stub the submission
-    # TODO: replace with Applications.submit_application(store, params) when context is built
+    # TODO: replace with Applications.submit_application(store, _params) when context is built
     {:noreply, assign(socket, submitted: true)}
   end
 
@@ -44,6 +46,7 @@ defmodule RecruitmentWeb.ApplyLive do
       communication_prompt: p.communication_prompt
     }
 
+  @impl true
   def render(assigns) do
     ~H"""
     <%= if @not_found do %>
@@ -57,11 +60,13 @@ defmodule RecruitmentWeb.ApplyLive do
       <Layouts.app flash={@flash} current_scope={@current_scope}>
         <.svelte
           name="apply/Apply"
-          props={%{
-            store: @store,
-            postings: @postings,
-            submitted: @submitted
-          }}
+          props={
+            %{
+              store: @store,
+              postings: @postings,
+              submitted: @submitted
+            }
+          }
         />
       </Layouts.app>
     <% end %>

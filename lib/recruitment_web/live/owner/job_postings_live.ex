@@ -12,22 +12,20 @@ defmodule RecruitmentWeb.Owner.JobPostingsLive do
     scope = socket.assigns.current_scope
     user_store = Repo.get_by(UserStore, user_id: scope.user.id, store_id: store.id)
 
-    socket =
-      if is_nil(user_store) do
-        push_navigate(socket, to: ~p"/dashboard")
-      else
-        job_postings = Jobs.list_job_postings(store.id)
+    if is_nil(user_store) do
+      {:ok, push_navigate(socket, to: ~p"/dashboard")}
+    else
+      job_postings = Jobs.list_job_postings(store.id)
 
-        assign(socket,
-          store: store,
-          store_data: %{id: store.id, name: store.name},
-          postings: Enum.map(job_postings, &serialize_posting/1),
-          editing_posting: nil,
-          form_errors: %{}
-        )
-      end
-
-    {:ok, socket}
+      {:ok,
+       assign(socket,
+         store: store,
+         store_data: %{id: store.id, name: store.name},
+         postings: Enum.map(job_postings, &serialize_posting/1),
+         editing_posting: nil,
+         form_errors: %{}
+       )}
+    end
   end
 
   @impl true
@@ -138,16 +136,20 @@ defmodule RecruitmentWeb.Owner.JobPostingsLive do
   def render(assigns) do
     ~H"""
     <Layouts.app flash={@flash} current_scope={@current_scope}>
-      <.svelte
-        name="owner/JobPostings"
-        props={%{
-          store: @store_data,
-          postings: @postings,
-          editing_posting: @editing_posting,
-          live_action: to_string(@live_action),
-          form_errors: @form_errors
-        }}
-      />
+      <%= if Map.has_key?(assigns, :store_data) do %>
+        <.svelte
+          name="owner/JobPostings"
+          props={
+            %{
+              store: @store_data,
+              postings: @postings,
+              editing_posting: @editing_posting,
+              live_action: to_string(@live_action),
+              form_errors: @form_errors
+            }
+          }
+        />
+      <% end %>
     </Layouts.app>
     """
   end

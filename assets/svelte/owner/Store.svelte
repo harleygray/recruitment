@@ -22,7 +22,7 @@
           <span class={[
             "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold capitalize",
             user_role === "owner" ? "bg-violet-100 text-violet-700" : "bg-emerald-100 text-emerald-700"
-          ]}>
+          ].join(' ')}>
             {user_role}
           </span>
         </p>
@@ -86,7 +86,7 @@
 
         <!-- View QR Code -->
         <a
-          href={`/stores/${store.id}/qr`}
+          href={`/stores/${store.id}/qr-code`}
           class="flex items-center gap-4 px-6 py-4 hover:bg-gray-50 transition-colors group"
         >
           <div class="flex-shrink-0 w-10 h-10 bg-amber-50 rounded-lg flex items-center justify-center group-hover:bg-amber-100 transition-colors">

@@ -243,8 +243,9 @@
         <li><code>job_postings</code> — title, employment type, status, screening prompt, video flag</li>
         <li><code>screening_questions</code> — superuser-managed library of yes/no + short-answer questions</li>
         <li><code>job_posting_screening_questions</code> — ordered join between postings and questions</li>
-        <li>Superuser admin routes under <code>/admin/*</code> (LiveView stubs, all wired)</li>
-        <li>Public applicant landing route <code>/apply/:store_slug</code> (no auth)</li>
+        <li>All admin pages (<code>/admin/*</code>) built as LiveSvelte — thin LiveView + Svelte 5 component</li>
+        <li>Store owner portal (<code>/dashboard</code>, <code>/stores/:id/**</code>) — 4 LiveViews + 5 Svelte components</li>
+        <li>Applicant wizard (<code>/apply/:store_slug</code>) — full multi-step Svelte wizard, submission stubbed</li>
       </ul>
     </div>
   </section>
@@ -485,6 +486,67 @@
     </div>
   </section>
 
+  <!-- ─── UI Layer ────────────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <span class="badge badge-new">UI</span>
+      <h2>UI Layer — LiveSvelte Architecture</h2>
+    </div>
+    <div class="section-body">
+      <p style="font-size:0.87rem;color:#374151;margin-bottom:0.75rem">
+        Every page follows the same pattern: a thin Phoenix LiveView handles data loading and events;
+        all rendering is delegated to a Svelte 5 component. Props must be plain JSON-serialisable maps
+        (Ecto structs are serialised in private helpers before passing). Events flow from Svelte to
+        LiveView via the <code>pushEvent</code> prop provided automatically by LiveSvelte 0.18.
+      </p>
+      <pre><span class="comment"># LiveView (data + events only)</span>
+<span class="kw">def</span> <span class="fn">render</span>(assigns) <span class="kw">do</span>
+  ~H<span class="str">"""
+  &lt;Layouts.app flash={@flash} current_scope={@current_scope}&gt;
+    &lt;.svelte name="admin/Users" props={%{users: @users}} /&gt;
+  &lt;/Layouts.app&gt;
+  """</span>
+<span class="kw">end</span></pre>
+
+      <p class="sub-heading" style="margin-top:1.25rem">Superuser admin — lib/recruitment_web/live/admin/</p>
+      <table>
+        <thead><tr><th>LiveView</th><th>Svelte component</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><code>DashboardLive</code></td><td><code>admin/Dashboard.svelte</code></td><td>Stat cards + nav tiles</td></tr>
+          <tr><td><code>UsersLive</code></td><td><code>admin/Users.svelte</code></td><td>Searchable user table + New Owner button</td></tr>
+          <tr><td><code>UserNewLive</code></td><td><code>admin/UserNew.svelte</code></td><td>Create store owner; displays generated magic link</td></tr>
+          <tr><td><code>UserShowLive</code></td><td><code>admin/UserShow.svelte</code></td><td>Toggle superuser/subscription; re-send login link</td></tr>
+          <tr><td><code>StoresLive</code></td><td><code>admin/Stores.svelte</code></td><td>Sortable store table + QR icon links</td></tr>
+          <tr><td><code>StoreNewLive</code></td><td><code>admin/StoreNew.svelte</code></td><td>Create store; slug auto-derived from name in Svelte</td></tr>
+          <tr><td><code>StoreShowLive</code></td><td><code>admin/StoreShow.svelte</code></td><td>Inline edit; job postings list; QR SVG preview</td></tr>
+          <tr><td><code>ScreeningQuestionsLive</code></td><td><code>admin/ScreeningQuestions.svelte</code></td><td>Type badges; inline deactivate confirm</td></tr>
+          <tr><td><code>ScreeningQuestionNewLive</code></td><td><code>admin/ScreeningQuestionNew.svelte</code></td><td>Type radio drives form preview</td></tr>
+        </tbody>
+      </table>
+
+      <p class="sub-heading" style="margin-top:1.25rem">Store owner portal — lib/recruitment_web/live/owner/</p>
+      <table>
+        <thead><tr><th>LiveView</th><th>Svelte component(s)</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>DashboardLive</code></td><td><code>owner/Dashboard.svelte</code></td><td>Store grid; open-position count per store; role badge</td></tr>
+          <tr><td><code>StoreLive</code></td><td><code>owner/Store.svelte</code></td><td>Stat cards; quick links to postings + QR</td></tr>
+          <tr><td><code>QRLive</code></td><td><code>owner/QR.svelte</code></td><td>Inline SVG via <code>{@html qr_svg}</code>; copyable URL; download link</td></tr>
+          <tr><td><code>JobPostingsLive</code></td><td><code>owner/JobPostings.svelte</code> + <code>owner/JobPostingForm.svelte</code></td><td>Handles :index / :new / :edit live_actions; slide-in form panel</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Auth guard: all owner store-specific pages check <code>Repo.get_by(UserStore, user_id: ..., store_id: ...)</code> in <code>mount/3</code>. Unauthorised → redirect to /dashboard.</p>
+
+      <p class="sub-heading" style="margin-top:1.25rem">Applicant wizard — lib/recruitment_web/live/apply_live.ex</p>
+      <p style="font-size:0.87rem;color:#374151;">
+        <code>ApplyLive</code> loads the store and its open postings, serialises them, and passes to <code>apply/Apply.svelte</code>.
+        The Svelte component manages all 6 wizard steps locally (role selection → contact → availability → resume → communication prompt → video).
+        Steps 5 and 5.5 are conditional based on store config and selected postings.
+        On submit, Svelte calls <code>pushEvent('submit_application', payload)</code>.
+        <strong>Submission is currently stubbed</strong> — the <code>Recruitment.Applications</code> context does not yet exist.
+      </p>
+    </div>
+  </section>
+
   <!-- ─── Routes ───────────────────────────────────────────── -->
   <section>
     <div class="section-header">
@@ -545,9 +607,45 @@
           </tr>
           <tr>
             <td><span class="method live">LIVE</span></td>
+            <td><code>/admin/users/new</code></td>
+            <td><code>Admin.UserNewLive</code></td>
+            <td>Superuser</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/admin/stores/:id</code></td>
+            <td><code>Admin.StoreShowLive</code></td>
+            <td>Superuser</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
             <td><code>/admin/screening-questions/new</code></td>
             <td><code>Admin.ScreeningQuestionNewLive</code></td>
             <td>Superuser</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/dashboard</code></td>
+            <td><code>Owner.DashboardLive</code></td>
+            <td>Authenticated (owner)</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/stores/:id</code></td>
+            <td><code>Owner.StoreLive</code></td>
+            <td>Authenticated (owner)</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/stores/:id/qr-code</code></td>
+            <td><code>Owner.QRLive</code></td>
+            <td>Authenticated (owner)</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/stores/:id/job-postings</code></td>
+            <td><code>Owner.JobPostingsLive</code></td>
+            <td>Authenticated (owner)</td>
           </tr>
         </tbody>
       </table>
@@ -619,6 +717,27 @@
         <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/store_new_live.ex</div></div><span class="badge badge-new">new</span></div>
         <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/screening_questions_live.ex</div></div><span class="badge badge-new">new</span></div>
         <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/screening_question_new_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/user_new_live.ex</div><div class="file-desc">Create store owner — shows generated magic link on success</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/store_show_live.ex</div><div class="file-desc">View/edit store — inline edit form, job postings list, QR SVG preview</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/owner/dashboard_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/owner/store_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/owner/qr_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/owner/job_postings_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/admin/Dashboard.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/admin/Users.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/admin/UserNew.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/admin/UserShow.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/admin/Stores.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/admin/StoreNew.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/admin/StoreShow.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/admin/ScreeningQuestions.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/admin/ScreeningQuestionNew.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/owner/Dashboard.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/owner/Store.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/owner/QR.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/owner/JobPostings.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/owner/JobPostingForm.svelte</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">assets/svelte/apply/Apply.svelte</div><div class="file-desc">Multi-step wizard: role select → contact → availability → resume → communication → video (conditional) → confirmation</div></div><span class="badge badge-new">new</span></div>
         <div class="file-entry"><div><div class="file-path">docs/backend.html</div></div><span class="badge badge-new">new</span></div>
       </div>
 
@@ -630,7 +749,8 @@
         <div class="file-entry"><div><div class="file-path">lib/recruitment/accounts/scope.ex</div><div class="file-desc">Added <code>superuser?/1</code> predicate</div></div><span class="badge badge-mod">modified</span></div>
         <div class="file-entry"><div><div class="file-path">lib/recruitment/accounts.ex</div><div class="file-desc">Added <code>list_users/1</code>, <code>set_superuser/3</code>, <code>set_subscription_active/3</code>, <code>create_store_owner/3</code></div></div><span class="badge badge-mod">modified</span></div>
         <div class="file-entry"><div><div class="file-path">lib/recruitment_web/user_auth.ex</div><div class="file-desc">Added <code>require_superuser/2</code> plug</div></div><span class="badge badge-mod">modified</span></div>
-        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/router.ex</div><div class="file-desc">Added <code>:superuser</code> pipeline, <code>/admin/*</code> scope, <code>/stores/:id/qr</code>, <code>/apply/:store_slug</code></div></div><span class="badge badge-mod">modified</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/router.ex</div><div class="file-desc">Added <code>:superuser</code> pipeline, <code>/admin/*</code> scope, <code>/stores/:id/qr</code>, <code>/apply/:store_slug</code>; added <code>live_session :owner</code> scope with 6 owner portal routes</div></div><span class="badge badge-mod">modified</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/apply_live.ex</div><div class="file-desc">Rewritten from placeholder stub — now loads store + open postings, delegates all rendering to Apply.svelte; submission stubbed</div></div><span class="badge badge-mod">modified</span></div>
       </div>
     </div>
   </section>

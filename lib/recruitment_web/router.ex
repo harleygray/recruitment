@@ -61,7 +61,7 @@ defmodule RecruitmentWeb.Router do
   end
 
   # Store Owner portal — authenticated regular users
-  scope "/", RecruitmentWeb do
+  scope "/", RecruitmentWeb.Owner do
     pipe_through [:browser, :require_authenticated_user]
 
     live_session :owner,
@@ -69,14 +69,12 @@ defmodule RecruitmentWeb.Router do
         {RecruitmentWeb.UserAuth, :mount_current_scope},
         {RecruitmentWeb.UserAuth, :require_authenticated_user}
       ] do
-      scope "/", RecruitmentWeb.Owner do
-        live "/dashboard", DashboardLive, :index
-        live "/stores/:id", StoreLive, :show
-        live "/stores/:id/qr", QRLive, :show
-        live "/stores/:id/job-postings", JobPostingsLive, :index
-        live "/stores/:id/job-postings/new", JobPostingsLive, :new
-        live "/stores/:id/job-postings/:posting_id/edit", JobPostingsLive, :edit
-      end
+      live "/dashboard", DashboardLive, :index
+      live "/stores/:id", StoreLive, :show
+      live "/stores/:id/qr-code", QRLive, :show
+      live "/stores/:id/job-postings", JobPostingsLive, :index
+      live "/stores/:id/job-postings/new", JobPostingsLive, :new
+      live "/stores/:id/job-postings/:posting_id/edit", JobPostingsLive, :edit
     end
   end
 

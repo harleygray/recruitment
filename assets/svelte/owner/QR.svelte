@@ -57,7 +57,7 @@
               copied
                 ? "bg-emerald-100 text-emerald-700"
                 : "bg-gray-100 hover:bg-gray-200 text-gray-700"
-            ]}
+            ].join(' ')}
           >
             {#if copied}
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
