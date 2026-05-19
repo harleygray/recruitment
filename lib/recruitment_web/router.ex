@@ -60,6 +60,26 @@ defmodule RecruitmentWeb.Router do
     end
   end
 
+  # Store Owner portal — authenticated regular users
+  scope "/", RecruitmentWeb do
+    pipe_through [:browser, :require_authenticated_user]
+
+    live_session :owner,
+      on_mount: [
+        {RecruitmentWeb.UserAuth, :mount_current_scope},
+        {RecruitmentWeb.UserAuth, :require_authenticated_user}
+      ] do
+      scope "/", RecruitmentWeb.Owner do
+        live "/dashboard", DashboardLive, :index
+        live "/stores/:id", StoreLive, :show
+        live "/stores/:id/qr", QRLive, :show
+        live "/stores/:id/job-postings", JobPostingsLive, :index
+        live "/stores/:id/job-postings/new", JobPostingsLive, :new
+        live "/stores/:id/job-postings/:posting_id/edit", JobPostingsLive, :edit
+      end
+    end
+  end
+
   # Other scopes may use custom stacks.
   # scope "/api", RecruitmentWeb do
   #   pipe_through :api
