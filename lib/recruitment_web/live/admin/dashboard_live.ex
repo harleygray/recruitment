@@ -1,22 +1,30 @@
 defmodule RecruitmentWeb.Admin.DashboardLive do
   use RecruitmentWeb, :live_view
 
+  alias Recruitment.Accounts
+  alias Recruitment.Stores
+
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket}
+    users = Accounts.list_users(socket.assigns.current_scope)
+    stores = Stores.list_stores(socket.assigns.current_scope)
+
+    {:ok,
+     assign(socket,
+       user_count: length(users),
+       store_count: length(stores)
+     )}
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="p-8">
-      <h1 class="text-2xl font-bold">Superuser Dashboard</h1>
-      <nav class="mt-4 space-y-2">
-        <div><.link navigate={~p"/admin/users"}>Users</.link></div>
-        <div><.link navigate={~p"/admin/stores"}>Stores</.link></div>
-        <div><.link navigate={~p"/admin/screening-questions"}>Screening Questions</.link></div>
-      </nav>
-    </div>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.svelte
+        name="admin/Dashboard"
+        props={%{user_count: @user_count, store_count: @store_count}}
+      />
+    </Layouts.app>
     """
   end
 end

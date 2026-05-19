@@ -27,6 +27,49 @@ defmodule RecruitmentWeb.UserAuth do
   @session_reissue_age_in_days 7
 
   @doc """
+  Mounts the current scope onto the LiveView socket from the session.
+  """
+  def on_mount(:mount_current_scope, _params, session, socket) do
+    socket =
+      Phoenix.Component.assign_new(socket, :current_scope, fn ->
+        case session do
+          %{"user_token" => token} ->
+            case Accounts.get_user_by_session_token(token) do
+              {user, _inserted_at} -> Scope.for_user(user)
+              nil -> Scope.for_user(nil)
+            end
+
+          _ ->
+            Scope.for_user(nil)
+        end
+      end)
+
+    {:cont, socket}
+  end
+
+  def on_mount(:require_authenticated_user, _params, _session, socket) do
+    if socket.assigns.current_scope && socket.assigns.current_scope.user do
+      {:cont, socket}
+    else
+      {:halt,
+       socket
+       |> Phoenix.LiveView.put_flash(:error, "You must log in to access this page.")
+       |> Phoenix.LiveView.redirect(to: ~p"/users/log-in")}
+    end
+  end
+
+  def on_mount(:require_superuser, _params, _session, socket) do
+    if socket.assigns.current_scope && Scope.superuser?(socket.assigns.current_scope) do
+      {:cont, socket}
+    else
+      {:halt,
+       socket
+       |> Phoenix.LiveView.put_flash(:error, "You must be a superuser to access this page.")
+       |> Phoenix.LiveView.redirect(to: ~p"/")}
+    end
+  end
+
+  @doc """
   Logs the user in.
 
   Redirects to the session's `:user_return_to` path

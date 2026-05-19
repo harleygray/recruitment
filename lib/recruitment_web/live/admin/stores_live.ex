@@ -2,31 +2,37 @@ defmodule RecruitmentWeb.Admin.StoresLive do
   use RecruitmentWeb, :live_view
 
   alias Recruitment.Stores
+  alias Recruitment.Jobs
 
   @impl true
   def mount(_params, _session, socket) do
     stores = Stores.list_stores(socket.assigns.current_scope)
-    {:ok, assign(socket, stores: stores)}
+
+    serialized =
+      Enum.map(stores, fn store ->
+        postings = Jobs.list_job_postings(store.id)
+        serialize_store(store, length(postings))
+      end)
+
+    {:ok, assign(socket, stores: serialized)}
+  end
+
+  defp serialize_store(s, posting_count) do
+    %{
+      id: s.id,
+      name: s.name,
+      slug: s.slug,
+      posting_count: posting_count,
+      inserted_at: DateTime.to_iso8601(s.inserted_at)
+    }
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="p-8">
-      <h1 class="text-2xl font-bold">Stores</h1>
-      <ul class="mt-4 space-y-2">
-        <li :for={store <- @stores}>
-          {store.name}
-          <span class="text-sm text-gray-500 ml-2">{store.slug}</span>
-          <.link href={~p"/stores/#{store.id}/qr"} target="_blank" class="ml-2 text-sm underline">
-            QR
-          </.link>
-        </li>
-      </ul>
-      <div class="mt-6">
-        <.link navigate={~p"/admin/stores/new"}>+ New Store</.link>
-      </div>
-    </div>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.svelte name="admin/Stores" props={%{stores: @stores}} />
+    </Layouts.app>
     """
   end
 end

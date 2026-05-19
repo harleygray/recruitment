@@ -13,6 +13,7 @@
   "../node_modules/devalue/src/constants.js": [],
   "../node_modules/devalue/src/uneval.js": [],
   "../node_modules/devalue/src/utils.js": [],
+  "../node_modules/svelte/src/constants.js": [],
   "../node_modules/svelte/src/escaping.js": [],
   "../node_modules/svelte/src/html-tree-validation.js": [],
   "../node_modules/svelte/src/index-server.js": [],
@@ -65,5 +66,14 @@
   "../node_modules/svelte/src/store/utils.js": [],
   "../node_modules/svelte/src/utils.js": [],
   "js/server.js": [],
-  "svelte/Home.svelte": []
+  "svelte/Home.svelte": [],
+  "svelte/admin/Dashboard.svelte": [],
+  "svelte/admin/ScreeningQuestionNew.svelte": [],
+  "svelte/admin/ScreeningQuestions.svelte": [],
+  "svelte/admin/StoreNew.svelte": [],
+  "svelte/admin/StoreShow.svelte": [],
+  "svelte/admin/Stores.svelte": [],
+  "svelte/admin/UserNew.svelte": [],
+  "svelte/admin/UserShow.svelte": [],
+  "svelte/admin/Users.svelte": []
 }

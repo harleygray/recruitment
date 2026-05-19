@@ -11,6 +11,9 @@ function normalizeComponents(components) {
 	return normalized;
 }
 //#endregion
+//#region ../node_modules/svelte/src/constants.js
+var UNINITIALIZED = Symbol("uninitialized");
+//#endregion
 //#region ../node_modules/svelte/src/escaping.js
 var ATTR_REGEX = /[&"<]/g;
 var CONTENT_REGEX = /[&<]/g;
@@ -239,8 +242,6 @@ EFFECT_TRANSPARENT | EFFECT_PRESERVED;
 //#region ../node_modules/svelte/src/internal/server/hydration.js
 var BLOCK_OPEN = `<!--[-->`;
 var BLOCK_CLOSE = `<!--]-->`;
-//#endregion
-//#region ../node_modules/svelte/src/utils.js
 /**
 * Attributes that are boolean, i.e. they are present or not present.
 */
@@ -1584,6 +1585,14 @@ var SSRState = class {
 	}
 };
 //#endregion
+//#region ../node_modules/svelte/src/internal/server/blocks/html.js
+/**
+* @param {string} value
+*/
+function html(value) {
+	return "<!---->" + String(value ?? "") + "<!---->";
+}
+//#endregion
 //#region ../node_modules/svelte/src/internal/server/index.js
 var INVALID_ATTR_NAME_CHAR_REGEX = /[\s'">/=\u{FDD0}-\u{FDEF}\u{FFFE}\u{FFFF}\u{1FFFE}\u{1FFFF}\u{2FFFE}\u{2FFFF}\u{3FFFE}\u{3FFFF}\u{4FFFE}\u{4FFFF}\u{5FFFE}\u{5FFFF}\u{6FFFE}\u{6FFFF}\u{7FFFE}\u{7FFFF}\u{8FFFE}\u{8FFFF}\u{9FFFE}\u{9FFFF}\u{AFFFE}\u{AFFFF}\u{BFFFE}\u{BFFFF}\u{CFFFE}\u{CFFFF}\u{DFFFE}\u{DFFFF}\u{EFFFE}\u{EFFFF}\u{FFFFE}\u{FFFFF}\u{10FFFE}\u{10FFFF}]/u;
 /**
@@ -1632,6 +1641,46 @@ function attributes(attrs, css_hash, classes, styles, flags = 0) {
 		attr_str += attr(name, value, is_html && is_boolean_attribute(name));
 	}
 	return attr_str;
+}
+/**
+* @param {any} value
+* @param {string | undefined} [hash]
+* @param {Record<string, boolean>} [directives]
+*/
+function attr_class(value, hash, directives) {
+	var result = to_class(value, hash, directives);
+	return result ? ` class="${escape_html(result, true)}"` : "";
+}
+/** @param {any} array_like_or_iterator */
+function ensure_array_like(array_like_or_iterator) {
+	if (array_like_or_iterator) return array_like_or_iterator.length !== void 0 ? array_like_or_iterator : Array.from(array_like_or_iterator);
+	return [];
+}
+/**
+* @template V
+* @param {() => V} get_value
+*/
+function once(get_value) {
+	let value = UNINITIALIZED;
+	return () => {
+		if (value === UNINITIALIZED) value = get_value();
+		return value;
+	};
+}
+/**
+* @template T
+* @param {()=>T} fn
+* @returns {(new_value?: T) => (T | void)}
+*/
+function derived(fn) {
+	const get_value = ssr_context === null ? fn : once(fn);
+	/** @type {T | undefined} */
+	let updated_value;
+	return function(new_value) {
+		if (arguments.length === 0) return updated_value ?? get_value();
+		updated_value = new_value;
+		return updated_value;
+	};
 }
 //#endregion
 //#region ../node_modules/svelte/src/internal/server/blocks/snippet.js
@@ -1686,7 +1735,338 @@ function Home($$renderer, $$props) {
 	$$renderer.push(`<main class="min-h-screen flex items-center justify-center bg-base-100 text-base-content"><div class="text-center"><h1 class="text-4xl font-bold">${escape_html(app_name)}</h1> <p class="mt-2 opacity-70">Phoenix LiveView + LiveSvelte 0.18</p></div></main>`);
 }
 //#endregion
+//#region svelte/admin/Dashboard.svelte
+function Dashboard($$renderer, $$props) {
+	let { user_count, store_count } = $$props;
+	$$renderer.push(`<div class="min-h-screen bg-gray-50"><div class="mx-auto max-w-5xl px-6 py-10"><div class="mb-10"><h1 class="text-3xl font-bold text-gray-900 tracking-tight">Superuser Dashboard</h1> <p class="mt-1 text-sm text-gray-500">Recruitment platform administration</p></div> <div class="grid grid-cols-1 gap-5 sm:grid-cols-3 mb-10"><div class="bg-white rounded-xl border border-gray-200 p-6 flex items-start gap-4 shadow-sm hover:shadow-md transition-shadow duration-200"><div class="flex-shrink-0 w-10 h-10 bg-violet-100 rounded-lg flex items-center justify-center"><svg class="w-5 h-5 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg></div> <div><p class="text-3xl font-bold text-gray-900">${escape_html(user_count)}</p> <p class="text-sm font-medium text-gray-500 mt-0.5">Total Users</p></div></div> <div class="bg-white rounded-xl border border-gray-200 p-6 flex items-start gap-4 shadow-sm hover:shadow-md transition-shadow duration-200"><div class="flex-shrink-0 w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center"><svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg></div> <div><p class="text-3xl font-bold text-gray-900">${escape_html(store_count)}</p> <p class="text-sm font-medium text-gray-500 mt-0.5">Total Stores</p></div></div> <div class="bg-white rounded-xl border border-gray-200 p-6 flex items-start gap-4 shadow-sm hover:shadow-md transition-shadow duration-200"><div class="flex-shrink-0 w-10 h-10 bg-amber-100 rounded-lg flex items-center justify-center"><svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg></div> <div><p class="text-3xl font-bold text-gray-400">—</p> <p class="text-sm font-medium text-gray-500 mt-0.5">Applications <span class="text-xs text-gray-400">(coming soon)</span></p></div></div></div> <div class="mb-3"><h2 class="text-xs font-semibold text-gray-400 uppercase tracking-widest">Quick Access</h2></div> <div class="grid grid-cols-1 gap-4 sm:grid-cols-3"><a href="/admin/users" class="group bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md hover:border-violet-300 transition-all duration-200 flex items-center gap-4"><div class="flex-shrink-0 w-10 h-10 bg-violet-50 group-hover:bg-violet-100 rounded-lg flex items-center justify-center transition-colors duration-200"><svg class="w-5 h-5 text-violet-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg></div> <div><p class="font-semibold text-gray-900 group-hover:text-violet-700 transition-colors duration-200">Users</p> <p class="text-xs text-gray-400 mt-0.5">Manage store owners</p></div> <svg class="w-4 h-4 text-gray-300 group-hover:text-violet-400 ml-auto transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a> <a href="/admin/stores" class="group bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all duration-200 flex items-center gap-4"><div class="flex-shrink-0 w-10 h-10 bg-emerald-50 group-hover:bg-emerald-100 rounded-lg flex items-center justify-center transition-colors duration-200"><svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg></div> <div><p class="font-semibold text-gray-900 group-hover:text-emerald-700 transition-colors duration-200">Stores</p> <p class="text-xs text-gray-400 mt-0.5">Manage store locations</p></div> <svg class="w-4 h-4 text-gray-300 group-hover:text-emerald-400 ml-auto transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a> <a href="/admin/screening-questions" class="group bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md hover:border-blue-300 transition-all duration-200 flex items-center gap-4"><div class="flex-shrink-0 w-10 h-10 bg-blue-50 group-hover:bg-blue-100 rounded-lg flex items-center justify-center transition-colors duration-200"><svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div> <div><p class="font-semibold text-gray-900 group-hover:text-blue-700 transition-colors duration-200">Screening Questions</p> <p class="text-xs text-gray-400 mt-0.5">Manage interview questions</p></div> <svg class="w-4 h-4 text-gray-300 group-hover:text-blue-400 ml-auto transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a></div></div></div>`);
+}
+//#endregion
+//#region svelte/admin/ScreeningQuestionNew.svelte
+function ScreeningQuestionNew($$renderer, $$props) {
+	$$renderer.component(($$renderer) => {
+		let { errors, pushEvent } = $$props;
+		let question_text = "";
+		let question_type = "yes_no";
+		function fieldError(field) {
+			const errs = errors[field];
+			if (!errs || errs.length === 0) return null;
+			return errs[0];
+		}
+		const answerPreview = derived(() => question_type === "yes_no" ? "Applicants will answer: Yes or No" : "Applicants will type a short written answer");
+		$$renderer.push(`<div class="min-h-screen bg-gray-50"><div class="mx-auto max-w-lg px-6 py-10"><nav class="mb-6 flex items-center gap-2 text-sm text-gray-400"><a href="/admin" class="hover:text-gray-600 transition-colors duration-150">Dashboard</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <a href="/admin/screening-questions" class="hover:text-gray-600 transition-colors duration-150">Screening Questions</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <span class="text-gray-700 font-medium">New Question</span></nav> <div class="mb-8"><h1 class="text-2xl font-bold text-gray-900 tracking-tight">New Screening Question</h1> <p class="text-sm text-gray-500 mt-1">Add a question to use in job application screenings</p></div> <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6"><div class="space-y-6"><div><p class="text-sm font-medium text-gray-700 mb-3">Question type</p> <div class="grid grid-cols-2 gap-3"><label${attr_class(clsx(["relative flex cursor-pointer flex-col items-start rounded-xl border-2 p-4 transition-all duration-150", question_type === "yes_no" ? "border-blue-500 bg-blue-50" : "border-gray-200 bg-white hover:border-gray-300"].join(" ")))}><input type="radio" name="question_type" value="yes_no"${attr("checked", question_type === "yes_no", true)} class="sr-only"/> <div${attr_class(clsx(["w-8 h-8 rounded-lg flex items-center justify-center mb-3", question_type === "yes_no" ? "bg-blue-100" : "bg-gray-100"].join(" ")))}><svg${attr_class(`w-4 h-4 ${question_type === "yes_no" ? "text-blue-600" : "text-gray-400"}`)} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div> <span${attr_class(`text-sm font-semibold ${question_type === "yes_no" ? "text-blue-700" : "text-gray-700"}`)}>Yes / No</span> <span class="text-xs text-gray-400 mt-0.5 leading-snug">Simple boolean answer</span></label> <label${attr_class(clsx(["relative flex cursor-pointer flex-col items-start rounded-xl border-2 p-4 transition-all duration-150", question_type === "short_answer" ? "border-purple-500 bg-purple-50" : "border-gray-200 bg-white hover:border-gray-300"].join(" ")))}><input type="radio" name="question_type" value="short_answer"${attr("checked", question_type === "short_answer", true)} class="sr-only"/> <div${attr_class(clsx(["w-8 h-8 rounded-lg flex items-center justify-center mb-3", question_type === "short_answer" ? "bg-purple-100" : "bg-gray-100"].join(" ")))}><svg${attr_class(`w-4 h-4 ${question_type === "short_answer" ? "text-purple-600" : "text-gray-400"}`)} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg></div> <span${attr_class(`text-sm font-semibold ${question_type === "short_answer" ? "text-purple-700" : "text-gray-700"}`)}>Short answer</span> <span class="text-xs text-gray-400 mt-0.5 leading-snug">Written text response</span></label></div> <div${attr_class(clsx(["mt-3 rounded-lg px-3.5 py-2.5 text-xs font-medium flex items-center gap-2 transition-colors duration-200", question_type === "yes_no" ? "bg-blue-50 text-blue-700" : "bg-purple-50 text-purple-700"].join(" ")))}><svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> ${escape_html(answerPreview())}</div></div> <div><label for="question-text" class="block text-sm font-medium text-gray-700 mb-1.5">Question text</label> <textarea id="question-text" rows="3" placeholder="e.g. Do you have previous experience in customer service?"${attr_class(clsx(["w-full px-3.5 py-2.5 text-sm bg-white border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:border-transparent transition-all duration-150 resize-none", fieldError("question_text") ? "border-red-300 focus:ring-red-500" : "border-gray-200 focus:ring-blue-500"].join(" ")))}>`);
+		const $$body = escape_html(question_text);
+		if ($$body) $$renderer.push(`${$$body}`);
+		$$renderer.push(`</textarea> `);
+		if (fieldError("question_text")) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<p class="mt-1.5 text-xs text-red-600">${escape_html(fieldError("question_text"))}</p>`);
+		} else {
+			$$renderer.push("<!--[-1-->");
+			$$renderer.push(`<p class="mt-1.5 text-xs text-gray-400">${escape_html(0)}/500 characters</p>`);
+		}
+		$$renderer.push(`<!--]--></div> <button type="button"${attr("disabled", !question_text.trim(), true)} class="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors duration-150 shadow-sm">${escape_html("Create Question")}</button></div></div> <div class="mt-6"><a href="/admin/screening-questions" class="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-700 transition-colors duration-150"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg> Back to Screening Questions</a></div></div></div>`);
+	});
+}
+//#endregion
+//#region svelte/admin/ScreeningQuestions.svelte
+function ScreeningQuestions($$renderer, $$props) {
+	$$renderer.component(($$renderer) => {
+		let { questions, pushEvent } = $$props;
+		let confirmingId = null;
+		function typeLabel(type) {
+			return type === "yes_no" ? "Yes / No" : "Short answer";
+		}
+		function typeBadgeClass(type) {
+			return type === "yes_no" ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700";
+		}
+		$$renderer.push(`<div class="min-h-screen bg-gray-50"><div class="mx-auto max-w-3xl px-6 py-10"><nav class="mb-6 flex items-center gap-2 text-sm text-gray-400"><a href="/admin" class="hover:text-gray-600 transition-colors duration-150">Dashboard</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <span class="text-gray-700 font-medium">Screening Questions</span></nav> <div class="flex items-center justify-between mb-8"><div><h1 class="text-2xl font-bold text-gray-900 tracking-tight">Screening Questions</h1> <p class="text-sm text-gray-500 mt-0.5">${escape_html(questions.length)} active ${escape_html(questions.length === 1 ? "question" : "questions")}</p></div> <a href="/admin/screening-questions/new" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors duration-150 shadow-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> New Question</a></div> <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">`);
+		if (questions.length === 0) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<div class="py-16 text-center text-gray-400"><svg class="w-8 h-8 mx-auto mb-3 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> <p class="text-sm">No active screening questions</p> <a href="/admin/screening-questions/new" class="mt-2 inline-block text-sm text-blue-600 hover:text-blue-800 font-medium">Add the first question →</a></div>`);
+		} else {
+			$$renderer.push("<!--[-1-->");
+			$$renderer.push(`<ul class="divide-y divide-gray-100"><!--[-->`);
+			const each_array = ensure_array_like(questions);
+			for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
+				let question = each_array[$$index];
+				$$renderer.push(`<li class="px-5 py-4"><div class="flex items-start gap-4"><div class="flex-1 min-w-0"><p class="text-sm font-medium text-gray-800 leading-snug">${escape_html(question.question_text)}</p> <div class="flex items-center gap-2 mt-2"><span${attr_class(`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${typeBadgeClass(question.question_type)}`)}>${escape_html(typeLabel(question.question_type))}</span></div></div> <div class="flex-shrink-0">`);
+				if (confirmingId === question.id) {
+					$$renderer.push("<!--[0-->");
+					$$renderer.push(`<div class="flex items-center gap-2 bg-red-50 border border-red-200 rounded-lg px-3 py-2"><span class="text-xs text-red-700 font-medium">Deactivate?</span> <button type="button" class="text-xs font-semibold text-red-600 hover:text-red-800 underline transition-colors duration-150">Yes</button> <span class="text-red-300">·</span> <button type="button" class="text-xs text-gray-500 hover:text-gray-700 transition-colors duration-150">Cancel</button></div>`);
+				} else {
+					$$renderer.push("<!--[-1-->");
+					$$renderer.push(`<button type="button" class="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400 hover:text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg border border-transparent hover:border-red-200 transition-all duration-150"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path></svg> Deactivate</button>`);
+				}
+				$$renderer.push(`<!--]--></div></div></li>`);
+			}
+			$$renderer.push(`<!--]--></ul>`);
+		}
+		$$renderer.push(`<!--]--></div></div></div>`);
+	});
+}
+//#endregion
+//#region svelte/admin/StoreNew.svelte
+function StoreNew($$renderer, $$props) {
+	$$renderer.component(($$renderer) => {
+		let { errors, pushEvent } = $$props;
+		let name = "";
+		let slug = "";
+		let prompt = "";
+		function fieldError(field) {
+			const errs = errors[field];
+			if (!errs || errs.length === 0) return null;
+			return errs[0];
+		}
+		$$renderer.push(`<div class="min-h-screen bg-gray-50"><div class="mx-auto max-w-lg px-6 py-10"><nav class="mb-6 flex items-center gap-2 text-sm text-gray-400"><a href="/admin" class="hover:text-gray-600 transition-colors duration-150">Dashboard</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <a href="/admin/stores" class="hover:text-gray-600 transition-colors duration-150">Stores</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <span class="text-gray-700 font-medium">New Store</span></nav> <div class="mb-8"><h1 class="text-2xl font-bold text-gray-900 tracking-tight">New Store</h1> <p class="text-sm text-gray-500 mt-1">Set up a new franchise location</p></div> <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6"><div class="space-y-5"><div><label for="store-name" class="block text-sm font-medium text-gray-700 mb-1.5">Store name</label> <input id="store-name" type="text"${attr("value", name)} placeholder="Boost Juice Westfield"${attr_class(clsx(["w-full px-3.5 py-2.5 text-sm bg-white border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:border-transparent transition-all duration-150", fieldError("name") ? "border-red-300 focus:ring-red-500" : "border-gray-200 focus:ring-emerald-500"].join(" ")))}/> `);
+		if (fieldError("name")) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<p class="mt-1.5 text-xs text-red-600">${escape_html(fieldError("name"))}</p>`);
+		} else $$renderer.push("<!--[-1-->");
+		$$renderer.push(`<!--]--></div> <div><label for="store-slug" class="block text-sm font-medium text-gray-700 mb-1.5">Slug <span class="text-xs font-normal text-gray-400 ml-1">(used in QR code URL)</span></label> <div class="flex items-center"><span class="flex-shrink-0 px-3.5 py-2.5 text-sm text-gray-400 bg-gray-50 border border-r-0 border-gray-200 rounded-l-lg">/apply/</span> <input id="store-slug" type="text"${attr("value", slug)} placeholder="boost-juice-westfield"${attr_class(clsx(["flex-1 px-3.5 py-2.5 text-sm bg-white border rounded-r-lg shadow-sm focus:outline-none focus:ring-2 focus:border-transparent transition-all duration-150", fieldError("slug") ? "border-red-300 focus:ring-red-500" : "border-gray-200 focus:ring-emerald-500"].join(" ")))}/></div> `);
+		if (fieldError("slug")) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<p class="mt-1.5 text-xs text-red-600">${escape_html(fieldError("slug"))}</p>`);
+		} else {
+			$$renderer.push("<!--[-1-->");
+			$$renderer.push(`<p class="mt-1.5 text-xs text-gray-400">Lowercase letters, numbers, and hyphens only</p>`);
+		}
+		$$renderer.push(`<!--]--></div> <div><label for="store-prompt" class="block text-sm font-medium text-gray-700 mb-1.5">Communication prompt <span class="text-xs font-normal text-gray-400 ml-1">(optional)</span></label> <textarea id="store-prompt" rows="3" placeholder="Default communication guidelines for this store…" class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all duration-150 resize-none">`);
+		const $$body = escape_html(prompt);
+		if ($$body) $$renderer.push(`${$$body}`);
+		$$renderer.push(`</textarea></div> <button type="button"${attr("disabled", !name.trim(), true)} class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors duration-150 shadow-sm">${escape_html("Create Store")}</button></div></div> <div class="mt-6"><a href="/admin/stores" class="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-700 transition-colors duration-150"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg> Back to Stores</a></div></div></div>`);
+	});
+}
+//#endregion
+//#region svelte/admin/StoreShow.svelte
+function StoreShow($$renderer, $$props) {
+	$$renderer.component(($$renderer) => {
+		let { store, postings, qr_svg, errors, pushEvent } = $$props;
+		store.name;
+		store.slug;
+		store.default_communication_prompt;
+		function statusBadge(status) {
+			return {
+				open: "bg-emerald-100 text-emerald-700",
+				paused: "bg-amber-100 text-amber-700",
+				closed: "bg-gray-100 text-gray-500"
+			}[status] || "bg-gray-100 text-gray-500";
+		}
+		function employmentLabel(type) {
+			return {
+				full_time: "Full time",
+				part_time: "Part time",
+				casual: "Casual"
+			}[type] || type;
+		}
+		function formatDate(iso) {
+			if (!iso) return "—";
+			return new Date(iso).toLocaleDateString("en-AU", {
+				year: "numeric",
+				month: "short",
+				day: "numeric"
+			});
+		}
+		$$renderer.push(`<div class="min-h-screen bg-gray-50"><div class="mx-auto max-w-3xl px-6 py-10"><nav class="mb-6 flex items-center gap-2 text-sm text-gray-400"><a href="/admin" class="hover:text-gray-600 transition-colors duration-150">Dashboard</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <a href="/admin/stores" class="hover:text-gray-600 transition-colors duration-150">Stores</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <span class="text-gray-700 font-medium">${escape_html(store.name)}</span></nav> <div class="flex items-start justify-between mb-8"><div><h1 class="text-2xl font-bold text-gray-900 tracking-tight">${escape_html(store.name)}</h1> <p class="text-sm text-gray-400 mt-1 font-mono">${escape_html(store.slug)}</p></div> `);
+		$$renderer.push("<!--[0-->");
+		$$renderer.push(`<button type="button" class="inline-flex items-center gap-2 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg border border-gray-200 shadow-sm transition-colors duration-150"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg> Edit</button>`);
+		$$renderer.push(`<!--]--></div> <div class="grid grid-cols-1 gap-6 lg:grid-cols-5"><div class="lg:col-span-3 space-y-6"><div class="bg-white rounded-xl border border-gray-200 shadow-sm">`);
+		$$renderer.push("<!--[-1-->");
+		$$renderer.push(`<div class="p-6 space-y-4"><div class="flex items-center justify-between py-3 border-b border-gray-50"><span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Created</span> <span class="text-sm text-gray-700">${escape_html(formatDate(store.inserted_at))}</span></div> `);
+		if (store.default_communication_prompt) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<div><span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Communication Prompt</span> <p class="mt-2 text-sm text-gray-600 leading-relaxed">${escape_html(store.default_communication_prompt)}</p></div>`);
+		} else {
+			$$renderer.push("<!--[-1-->");
+			$$renderer.push(`<p class="text-sm text-gray-400 italic">No communication prompt set</p>`);
+		}
+		$$renderer.push(`<!--]--></div>`);
+		$$renderer.push(`<!--]--></div> <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"><div class="px-5 py-4 border-b border-gray-100"><h2 class="text-sm font-semibold text-gray-800">Job Postings</h2> <p class="text-xs text-gray-400 mt-0.5">${escape_html(postings.length)} ${escape_html(postings.length === 1 ? "posting" : "postings")}</p></div> `);
+		if (postings.length === 0) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<div class="py-10 text-center text-gray-400"><p class="text-sm">No job postings yet</p></div>`);
+		} else {
+			$$renderer.push("<!--[-1-->");
+			$$renderer.push(`<ul class="divide-y divide-gray-50"><!--[-->`);
+			const each_array = ensure_array_like(postings);
+			for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
+				let posting = each_array[$$index];
+				$$renderer.push(`<li class="px-5 py-3.5 flex items-center gap-3"><div class="flex-1 min-w-0"><p class="text-sm font-medium text-gray-800 truncate">${escape_html(posting.title)}</p> <p class="text-xs text-gray-400 mt-0.5">${escape_html(employmentLabel(posting.employment_type))}</p></div> <span${attr_class(`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${statusBadge(posting.status)}`)}>${escape_html(posting.status)}</span></li>`);
+			}
+			$$renderer.push(`<!--]--></ul>`);
+		}
+		$$renderer.push(`<!--]--></div></div> <div class="lg:col-span-2"><div class="bg-white rounded-xl border border-gray-200 shadow-sm p-5 sticky top-6"><h2 class="text-sm font-semibold text-gray-800 mb-4">QR Code</h2> <div class="bg-gray-50 rounded-lg p-4 flex items-center justify-center border border-gray-100">${html(qr_svg)}</div> <p class="text-xs text-gray-400 mt-3 text-center font-mono break-all">/apply/${escape_html(store.slug)}</p> <a${attr("href", `/stores/${store.id}/qr`)} target="_blank" rel="noopener noreferrer" class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-gray-900 hover:bg-gray-700 text-white text-xs font-medium px-4 py-2.5 rounded-lg transition-colors duration-150"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Download QR</a></div></div></div> <div class="mt-8"><a href="/admin/stores" class="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-700 transition-colors duration-150"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg> Back to Stores</a></div></div></div>`);
+	});
+}
+//#endregion
+//#region svelte/admin/Stores.svelte
+function Stores($$renderer, $$props) {
+	$$renderer.component(($$renderer) => {
+		let { stores } = $$props;
+		function formatDate(iso) {
+			if (!iso) return "—";
+			return new Date(iso).toLocaleDateString("en-AU", {
+				year: "numeric",
+				month: "short",
+				day: "numeric"
+			});
+		}
+		$$renderer.push(`<div class="min-h-screen bg-gray-50"><div class="mx-auto max-w-5xl px-6 py-10"><nav class="mb-6 flex items-center gap-2 text-sm text-gray-400"><a href="/admin" class="hover:text-gray-600 transition-colors duration-150">Dashboard</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <span class="text-gray-700 font-medium">Stores</span></nav> <div class="flex items-center justify-between mb-8"><div><h1 class="text-2xl font-bold text-gray-900 tracking-tight">Stores</h1> <p class="text-sm text-gray-500 mt-0.5">${escape_html(stores.length)} ${escape_html(stores.length === 1 ? "store" : "stores")}</p></div> <a href="/admin/stores/new" class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors duration-150 shadow-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> New Store</a></div> <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">`);
+		if (stores.length === 0) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<div class="py-16 text-center text-gray-400"><svg class="w-8 h-8 mx-auto mb-3 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg> <p class="text-sm">No stores yet</p> <a href="/admin/stores/new" class="mt-2 inline-block text-sm text-emerald-600 hover:text-emerald-800 font-medium">Create your first store →</a></div>`);
+		} else {
+			$$renderer.push("<!--[-1-->");
+			$$renderer.push(`<table class="w-full text-sm"><thead><tr class="border-b border-gray-100 bg-gray-50"><th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Name</th><th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Slug</th><th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Job Postings</th><th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Created</th><th class="px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider text-right">QR</th><th class="px-5 py-3 w-10"></th></tr></thead><tbody><!--[-->`);
+			const each_array = ensure_array_like(stores);
+			for (let i = 0, $$length = each_array.length; i < $$length; i++) {
+				let store = each_array[i];
+				$$renderer.push(`<tr${attr_class(clsx(["border-b border-gray-50 last:border-b-0 hover:bg-emerald-50 cursor-pointer transition-colors duration-100", i % 2 === 1 ? "bg-gray-50/40" : "bg-white"].join(" ")))}><td class="px-5 py-3.5 font-medium text-gray-800">${escape_html(store.name)}</td><td class="px-5 py-3.5"><code class="text-xs font-mono bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">${escape_html(store.slug)}</code></td><td class="px-5 py-3.5 text-gray-500">${escape_html(store.posting_count)}</td><td class="px-5 py-3.5 text-gray-400">${escape_html(formatDate(store.inserted_at))}</td><td class="px-5 py-3.5 text-right"><a${attr("href", `/stores/${store.id}/qr`)} target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-7 h-7 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-md transition-colors duration-150" title="Download QR code"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg></a></td><td class="px-5 py-3.5"><a${attr("href", `/admin/stores/${store.id}`)} class="text-gray-300 hover:text-emerald-500 transition-colors duration-150"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a></td></tr>`);
+			}
+			$$renderer.push(`<!--]--></tbody></table>`);
+		}
+		$$renderer.push(`<!--]--></div></div></div>`);
+	});
+}
+//#endregion
+//#region svelte/admin/UserNew.svelte
+function UserNew($$renderer, $$props) {
+	$$renderer.component(($$renderer) => {
+		let { stores, login_url, errors, pushEvent } = $$props;
+		let email = "";
+		let store_id = stores.length > 0 ? String(stores[0].id) : "";
+		function fieldError(field) {
+			const errs = errors[field];
+			if (!errs || errs.length === 0) return null;
+			return errs[0];
+		}
+		$$renderer.push(`<div class="min-h-screen bg-gray-50"><div class="mx-auto max-w-lg px-6 py-10"><nav class="mb-6 flex items-center gap-2 text-sm text-gray-400"><a href="/admin" class="hover:text-gray-600 transition-colors duration-150">Dashboard</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <a href="/admin/users" class="hover:text-gray-600 transition-colors duration-150">Users</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <span class="text-gray-700 font-medium">New Store Owner</span></nav> <div class="mb-8"><h1 class="text-2xl font-bold text-gray-900 tracking-tight">New Store Owner</h1> <p class="text-sm text-gray-500 mt-1">Create an account and get a magic login link</p></div> `);
+		if (!login_url) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6"><div class="space-y-5"><div><label for="owner-email" class="block text-sm font-medium text-gray-700 mb-1.5">Email address</label> <input id="owner-email" type="email"${attr("value", email)} placeholder="owner@example.com"${attr_class(clsx(["w-full px-3.5 py-2.5 text-sm bg-white border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:border-transparent transition-all duration-150", fieldError("email") ? "border-red-300 focus:ring-red-500" : "border-gray-200 focus:ring-violet-500"].join(" ")))}/> `);
+			if (fieldError("email")) {
+				$$renderer.push("<!--[0-->");
+				$$renderer.push(`<p class="mt-1.5 text-xs text-red-600">${escape_html(fieldError("email"))}</p>`);
+			} else $$renderer.push("<!--[-1-->");
+			$$renderer.push(`<!--]--></div> <div><label for="owner-store" class="block text-sm font-medium text-gray-700 mb-1.5">Assign to store</label> `);
+			if (stores.length === 0) {
+				$$renderer.push("<!--[0-->");
+				$$renderer.push(`<div class="text-sm text-amber-600 bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2.5">No stores available. <a href="/admin/stores/new" class="underline hover:no-underline">Create a store first.</a></div>`);
+			} else {
+				$$renderer.push("<!--[-1-->");
+				$$renderer.select({
+					id: "owner-store",
+					value: store_id,
+					class: "w-full px-3.5 py-2.5 text-sm bg-white border border-gray-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all duration-150"
+				}, ($$renderer) => {
+					$$renderer.push(`<!--[-->`);
+					const each_array = ensure_array_like(stores);
+					for (let $$index = 0, $$length = each_array.length; $$index < $$length; $$index++) {
+						let store = each_array[$$index];
+						$$renderer.option({ value: String(store.id) }, ($$renderer) => {
+							$$renderer.push(`${escape_html(store.name)} <span class="text-gray-400">(${escape_html(store.slug)})</span>`);
+						}, void 0, void 0, void 0, void 0, true);
+					}
+					$$renderer.push(`<!--]-->`);
+				});
+			}
+			$$renderer.push(`<!--]--></div> <button type="button"${attr("disabled", stores.length === 0 || !email.trim(), true)} class="w-full bg-violet-600 hover:bg-violet-700 active:bg-violet-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-2.5 rounded-lg transition-colors duration-150 shadow-sm">${escape_html("Create Store Owner")}</button></div></div>`);
+		} else {
+			$$renderer.push("<!--[-1-->");
+			$$renderer.push(`<div class="bg-white rounded-xl border border-emerald-200 shadow-sm p-6"><div class="flex items-center gap-3 mb-4"><div class="w-8 h-8 bg-emerald-100 rounded-full flex items-center justify-center flex-shrink-0"><svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg></div> <div><p class="text-sm font-semibold text-gray-900">Account created successfully</p> <p class="text-xs text-gray-500">Share this one-time login link with the store owner</p></div></div> <div class="flex items-center gap-2"><input type="text" readonly=""${attr("value", login_url)} class="flex-1 text-xs font-mono bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-600 focus:outline-none truncate"/> <button type="button"${attr_class(clsx(["flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2.5 rounded-lg border transition-all duration-150", "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"].join(" ")))}>`);
+			$$renderer.push("<!--[-1-->");
+			$$renderer.push(`<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg> Copy`);
+			$$renderer.push(`<!--]--></button></div> <p class="text-xs text-amber-600 mt-3 flex items-center gap-1"><svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg> This link expires after one use</p> <div class="mt-5 flex gap-3"><a href="/admin/users" class="text-sm text-gray-500 hover:text-gray-700 transition-colors duration-150">← Back to Users</a> <a href="/admin/users/new" class="text-sm text-violet-600 hover:text-violet-800 font-medium transition-colors duration-150">Create another</a></div></div>`);
+		}
+		$$renderer.push(`<!--]--> `);
+		if (!login_url) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<div class="mt-6"><a href="/admin/users" class="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-700 transition-colors duration-150"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg> Back to Users</a></div>`);
+		} else $$renderer.push("<!--[-1-->");
+		$$renderer.push(`<!--]--></div></div>`);
+	});
+}
+//#endregion
+//#region svelte/admin/UserShow.svelte
+function UserShow($$renderer, $$props) {
+	$$renderer.component(($$renderer) => {
+		let { user, login_url, pushEvent } = $$props;
+		function formatDate(iso) {
+			if (!iso) return "—";
+			return new Date(iso).toLocaleDateString("en-AU", {
+				year: "numeric",
+				month: "long",
+				day: "numeric"
+			});
+		}
+		$$renderer.push(`<div class="min-h-screen bg-gray-50"><div class="mx-auto max-w-2xl px-6 py-10"><nav class="mb-6 flex items-center gap-2 text-sm text-gray-400"><a href="/admin" class="hover:text-gray-600 transition-colors duration-150">Dashboard</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <a href="/admin/users" class="hover:text-gray-600 transition-colors duration-150">Users</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <span class="text-gray-700 font-medium truncate max-w-xs">${escape_html(user.email)}</span></nav> <div class="mb-8"><h1 class="text-2xl font-bold text-gray-900 tracking-tight break-all">${escape_html(user.email)}</h1> <p class="text-sm text-gray-400 mt-1">Joined ${escape_html(formatDate(user.inserted_at))}</p></div> <div class="bg-white rounded-xl border border-gray-200 shadow-sm divide-y divide-gray-100 mb-6"><div class="px-6 py-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-gray-800">Superuser</p> <p class="text-xs text-gray-400 mt-0.5">Full admin access to the platform</p></div> <button type="button" role="switch"${attr("aria-checked", user.superuser)}${attr_class(clsx(["relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-violet-500 focus:ring-offset-2", user.superuser ? "bg-violet-600" : "bg-gray-200"].join(" ")))}><span${attr_class(clsx(["pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out", user.superuser ? "translate-x-5" : "translate-x-0"].join(" ")))}></span></button></div> <div class="px-6 py-5 flex items-center justify-between"><div><p class="text-sm font-semibold text-gray-800">Subscription Active</p> <p class="text-xs text-gray-400 mt-0.5">User has an active subscription</p></div> <button type="button" role="switch"${attr("aria-checked", user.subscription_active)}${attr_class(clsx(["relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2", user.subscription_active ? "bg-emerald-500" : "bg-gray-200"].join(" ")))}><span${attr_class(clsx(["pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out", user.subscription_active ? "translate-x-5" : "translate-x-0"].join(" ")))}></span></button></div></div> <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-8"><div class="flex items-start justify-between mb-4"><div><p class="text-sm font-semibold text-gray-800">Magic Login Link</p> <p class="text-xs text-gray-400 mt-0.5">Generate a one-time login link to share with this user</p></div> <button type="button" class="inline-flex items-center gap-2 bg-gray-900 hover:bg-gray-700 active:bg-black text-white text-xs font-medium px-3 py-2 rounded-lg transition-colors duration-150 shadow-sm"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg> Send Link</button></div> `);
+		if (login_url) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<div class="mt-3"><div class="flex items-center gap-2"><input type="text" readonly=""${attr("value", login_url)} class="flex-1 text-xs font-mono bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-600 focus:outline-none focus:ring-2 focus:ring-violet-500 truncate"/> <button type="button"${attr_class(clsx(["flex-shrink-0 inline-flex items-center gap-1.5 text-xs font-medium px-3 py-2.5 rounded-lg border transition-all duration-150", "bg-white border-gray-200 text-gray-600 hover:bg-gray-50"].join(" ")))}>`);
+			$$renderer.push("<!--[-1-->");
+			$$renderer.push(`<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg> Copy`);
+			$$renderer.push(`<!--]--></button></div> <p class="text-xs text-amber-600 mt-2 flex items-center gap-1"><svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg> Share this link with the user — it expires after one use</p></div>`);
+		} else $$renderer.push("<!--[-1-->");
+		$$renderer.push(`<!--]--></div> <a href="/admin/users" class="inline-flex items-center gap-2 text-sm text-gray-400 hover:text-gray-700 transition-colors duration-150"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg> Back to Users</a></div></div>`);
+	});
+}
+//#endregion
+//#region svelte/admin/Users.svelte
+function Users($$renderer, $$props) {
+	$$renderer.component(($$renderer) => {
+		let { users } = $$props;
+		let search = "";
+		let filtered = derived(() => search.trim() === "" ? users : users.filter((u) => u.email.toLowerCase().includes(search.trim().toLowerCase())));
+		function formatDate(iso) {
+			if (!iso) return "—";
+			return new Date(iso).toLocaleDateString("en-AU", {
+				year: "numeric",
+				month: "short",
+				day: "numeric"
+			});
+		}
+		$$renderer.push(`<div class="min-h-screen bg-gray-50"><div class="mx-auto max-w-5xl px-6 py-10"><nav class="mb-6 flex items-center gap-2 text-sm text-gray-400"><a href="/admin" class="hover:text-gray-600 transition-colors duration-150">Dashboard</a> <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg> <span class="text-gray-700 font-medium">Users</span></nav> <div class="flex items-center justify-between mb-8"><div><h1 class="text-2xl font-bold text-gray-900 tracking-tight">Users</h1> <p class="text-sm text-gray-500 mt-0.5">${escape_html(users.length)} total ${escape_html(users.length === 1 ? "user" : "users")}</p></div> <a href="/admin/users/new" class="inline-flex items-center gap-2 bg-violet-600 hover:bg-violet-700 active:bg-violet-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors duration-150 shadow-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> New Store Owner</a></div> <div class="mb-5"><div class="relative"><svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg> <input type="text" placeholder="Search by email…"${attr("value", search)} class="w-full pl-9 pr-4 py-2.5 text-sm bg-white border border-gray-200 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent transition-all duration-150"/></div></div> <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">`);
+		if (filtered().length === 0) {
+			$$renderer.push("<!--[0-->");
+			$$renderer.push(`<div class="py-16 text-center text-gray-400"><svg class="w-8 h-8 mx-auto mb-3 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> <p class="text-sm">No users found</p></div>`);
+		} else {
+			$$renderer.push("<!--[-1-->");
+			$$renderer.push(`<table class="w-full text-sm"><thead><tr class="border-b border-gray-100 bg-gray-50"><th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</th><th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Roles</th><th class="text-left px-5 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Joined</th><th class="px-5 py-3 w-10"></th></tr></thead><tbody><!--[-->`);
+			const each_array = ensure_array_like(filtered());
+			for (let i = 0, $$length = each_array.length; i < $$length; i++) {
+				let user = each_array[i];
+				$$renderer.push(`<tr${attr_class(clsx(["border-b border-gray-50 last:border-b-0 hover:bg-violet-50 cursor-pointer transition-colors duration-100", i % 2 === 1 ? "bg-gray-50/40" : "bg-white"].join(" ")))}><td class="px-5 py-3.5 font-medium text-gray-800">${escape_html(user.email)}</td><td class="px-5 py-3.5"><div class="flex items-center gap-2">`);
+				if (user.superuser) {
+					$$renderer.push("<!--[0-->");
+					$$renderer.push(`<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-violet-100 text-violet-700">Superuser</span>`);
+				} else $$renderer.push("<!--[-1-->");
+				$$renderer.push(`<!--]--> `);
+				if (user.subscription_active) {
+					$$renderer.push("<!--[0-->");
+					$$renderer.push(`<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700">Active</span>`);
+				} else {
+					$$renderer.push("<!--[-1-->");
+					$$renderer.push(`<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">Inactive</span>`);
+				}
+				$$renderer.push(`<!--]--></div></td><td class="px-5 py-3.5 text-gray-400">${escape_html(formatDate(user.inserted_at))}</td><td class="px-5 py-3.5"><a${attr("href", `/admin/users/${user.id}`)} class="text-gray-300 hover:text-violet-500 transition-colors duration-150"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></a></td></tr>`);
+			}
+			$$renderer.push(`<!--]--></tbody></table>`);
+		}
+		$$renderer.push(`<!--]--></div></div></div>`);
+	});
+}
+//#endregion
 //#region js/server.js
-var render = getRender({ "Home": Home });
+var render = getRender({
+	"Home": Home,
+	"admin/Dashboard": Dashboard,
+	"admin/ScreeningQuestionNew": ScreeningQuestionNew,
+	"admin/ScreeningQuestions": ScreeningQuestions,
+	"admin/StoreNew": StoreNew,
+	"admin/StoreShow": StoreShow,
+	"admin/Stores": Stores,
+	"admin/UserNew": UserNew,
+	"admin/UserShow": UserShow,
+	"admin/Users": Users
+});
 //#endregion
 export { render };

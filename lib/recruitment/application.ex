@@ -14,16 +14,17 @@ defmodule Recruitment.Application do
         []
       end
 
-    children = [
-      RecruitmentWeb.Telemetry,
-      Recruitment.Repo,
-      {DNSCluster, query: Application.get_env(:recruitment, :dns_cluster_query) || :ignore},
-      {Phoenix.PubSub, name: Recruitment.PubSub},
-      # Start a worker by calling: Recruitment.Worker.start_link(arg)
-      # {Recruitment.Worker, arg},
-      # Start to serve requests, typically the last entry
-      RecruitmentWeb.Endpoint
-    ] ++ node_js_children
+    children =
+      [
+        RecruitmentWeb.Telemetry,
+        Recruitment.Repo,
+        {DNSCluster, query: Application.get_env(:recruitment, :dns_cluster_query) || :ignore},
+        {Phoenix.PubSub, name: Recruitment.PubSub},
+        # Start a worker by calling: Recruitment.Worker.start_link(arg)
+        # {Recruitment.Worker, arg},
+        # Start to serve requests, typically the last entry
+        RecruitmentWeb.Endpoint
+      ] ++ node_js_children
 
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options

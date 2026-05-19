@@ -42,13 +42,22 @@ defmodule RecruitmentWeb.Router do
   scope "/admin", RecruitmentWeb.Admin do
     pipe_through [:browser, :superuser]
 
-    live "/", DashboardLive
-    live "/users", UsersLive
-    live "/users/:id", UserShowLive
-    live "/stores", StoresLive
-    live "/stores/new", StoreNewLive
-    live "/screening-questions", ScreeningQuestionsLive
-    live "/screening-questions/new", ScreeningQuestionNewLive
+    live_session :admin,
+      on_mount: [
+        {RecruitmentWeb.UserAuth, :mount_current_scope},
+        {RecruitmentWeb.UserAuth, :require_authenticated_user},
+        {RecruitmentWeb.UserAuth, :require_superuser}
+      ] do
+      live "/", DashboardLive
+      live "/users", UsersLive
+      live "/users/new", UserNewLive, :new
+      live "/users/:id", UserShowLive
+      live "/stores", StoresLive
+      live "/stores/new", StoreNewLive
+      live "/stores/:id", StoreShowLive, :show
+      live "/screening-questions", ScreeningQuestionsLive
+      live "/screening-questions/new", ScreeningQuestionNewLive
+    end
   end
 
   # Other scopes may use custom stacks.

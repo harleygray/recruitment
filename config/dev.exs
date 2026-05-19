@@ -28,7 +28,10 @@ watchers =
         {PhoenixVite.Npm, :run, [:vite, ~w(build --watch --manifest --emptyOutDir false)]},
       vite_build_ssr:
         {PhoenixVite.Npm, :run,
-         [:vite, ~w(build --watch --ssrManifest --emptyOutDir false --ssr js/server.js --outDir ../priv/svelte)]}
+         [
+           :vite,
+           ~w(build --watch --ssrManifest --emptyOutDir false --ssr js/server.js --outDir ../priv/svelte)
+         ]}
     ]
   end
 

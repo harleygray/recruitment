@@ -6,25 +6,25 @@ defmodule RecruitmentWeb.Admin.UsersLive do
   @impl true
   def mount(_params, _session, socket) do
     users = Accounts.list_users(socket.assigns.current_scope)
-    {:ok, assign(socket, users: users)}
+    {:ok, assign(socket, users: Enum.map(users, &serialize_user/1))}
+  end
+
+  defp serialize_user(u) do
+    %{
+      id: u.id,
+      email: u.email,
+      superuser: u.superuser,
+      subscription_active: u.subscription_active,
+      inserted_at: DateTime.to_iso8601(u.inserted_at)
+    }
   end
 
   @impl true
   def render(assigns) do
     ~H"""
-    <div class="p-8">
-      <h1 class="text-2xl font-bold">Users</h1>
-      <ul class="mt-4 space-y-2">
-        <li :for={user <- @users}>
-          <.link navigate={~p"/admin/users/#{user.id}"}>{user.email}</.link>
-          <span :if={user.superuser} class="ml-2 text-xs text-red-600">[superuser]</span>
-          <span :if={user.subscription_active} class="ml-2 text-xs text-green-600">[active]</span>
-        </li>
-      </ul>
-      <div class="mt-6">
-        <.link navigate={~p"/admin/stores/new"}>+ Create Store Owner</.link>
-      </div>
-    </div>
+    <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <.svelte name="admin/Users" props={%{users: @users}} />
+    </Layouts.app>
     """
   end
 end

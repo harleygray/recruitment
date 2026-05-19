@@ -18,7 +18,7 @@ defmodule Recruitment.Jobs.JobPosting do
              on_delete: :delete_all
 
     has_many :screening_questions,
-             through: [:job_posting_screening_questions, :screening_question]
+      through: [:job_posting_screening_questions, :screening_question]
 
     timestamps(type: :utc_datetime)
   end

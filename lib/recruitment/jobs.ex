@@ -49,7 +49,9 @@ defmodule Recruitment.Jobs do
   Lists all active screening questions.
   """
   def list_screening_questions do
-    Repo.all(from sq in ScreeningQuestion, where: sq.is_active == true, order_by: [asc: sq.question_text])
+    Repo.all(
+      from sq in ScreeningQuestion, where: sq.is_active == true, order_by: [asc: sq.question_text]
+    )
   end
 
   @doc """
@@ -95,7 +97,11 @@ defmodule Recruitment.Jobs do
   @doc """
   Attaches a screening question to a job posting at the given display order.
   """
-  def add_screening_question(%JobPosting{} = posting, %ScreeningQuestion{} = question, display_order \\ 0) do
+  def add_screening_question(
+        %JobPosting{} = posting,
+        %ScreeningQuestion{} = question,
+        display_order \\ 0
+      ) do
     %JobPostingScreeningQuestion{}
     |> JobPostingScreeningQuestion.changeset(%{
       job_posting_id: posting.id,
