@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Backend Infrastructure — Recruitment</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #1a1a2e;
+      background: #f5f5f0;
+    }
+
+    header {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 2.5rem 3rem;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      margin-top: 0.4rem;
+      color: #a0aec0;
+      font-size: 0.9rem;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 2.5rem auto;
+      padding: 0 2rem;
+    }
+
+    /* Section cards */
+    section {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+      overflow: hidden;
+    }
+
+    section > .section-header {
+      padding: 1rem 1.5rem;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    section > .section-header h2 {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .badge-new    { background: #d1fae5; color: #065f46; }
+    .badge-mod    { background: #dbeafe; color: #1e40af; }
+    .badge-schema { background: #ede9fe; color: #4c1d95; }
+    .badge-route  { background: #fef3c7; color: #92400e; }
+    .badge-mig    { background: #fce7f3; color: #831843; }
+
+    section > .section-body {
+      padding: 1.25rem 1.5rem;
+    }
+
+    /* File list */
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .file-entry {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      gap: 1rem;
+      padding: 0.6rem 0.75rem;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+
+    .file-path {
+      font-family: "SF Mono", "Fira Code", Consolas, monospace;
+      font-size: 0.82rem;
+      color: #374151;
+      word-break: break-all;
+    }
+
+    .file-desc {
+      font-size: 0.83rem;
+      color: #6b7280;
+      margin-top: 0.2rem;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+    }
+
+    th {
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      background: #f1f5f9;
+      color: #374151;
+      font-weight: 600;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    td {
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    td code, th code {
+      font-family: "SF Mono", "Fira Code", Consolas, monospace;
+      font-size: 0.8rem;
+      background: #f1f5f9;
+      padding: 0.1rem 0.35rem;
+      border-radius: 3px;
+      color: #7c3aed;
+    }
+
+    /* Code blocks */
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 1rem 1.25rem;
+      border-radius: 6px;
+      font-family: "SF Mono", "Fira Code", Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin-top: 0.75rem;
+    }
+
+    pre .comment { color: #64748b; }
+    pre .kw      { color: #93c5fd; }
+    pre .fn      { color: #6ee7b7; }
+    pre .str     { color: #fcd34d; }
+    pre .atom    { color: #f9a8d4; }
+
+    /* Route table method pills */
+    .method {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    .get  { background: #d1fae5; color: #065f46; }
+    .live { background: #dbeafe; color: #1e40af; }
+
+    /* Dividers inside body */
+    .sub-heading {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #9ca3af;
+      margin: 1.25rem 0 0.6rem;
+    }
+
+    .sub-heading:first-child { margin-top: 0; }
+
+    p.note {
+      font-size: 0.85rem;
+      color: #6b7280;
+      margin-top: 0.75rem;
+      background: #fef9c3;
+      border-left: 3px solid #f59e0b;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0 4px 4px 0;
+    }
+
+    ul.checklist {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-top: 0.5rem;
+    }
+
+    ul.checklist li::before {
+      content: "✓ ";
+      color: #10b981;
+      font-weight: 700;
+    }
+
+    ul.checklist li {
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Backend Infrastructure — Recruitment</h1>
+  <p>Session summary · 2026-05-19 · Phoenix 1.8 / Ecto 3.13</p>
+</header>
+
+<div class="container">
+
+  <!-- ─── Overview ─────────────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <h2>What Was Built</h2>
+    </div>
+    <div class="section-body">
+      <ul class="checklist">
+        <li>Superuser role on <code>users</code> table — flag + auth plug + scope helper</li>
+        <li><code>subscription_active</code> stub field on <code>users</code></li>
+        <li><code>stores</code> table + <code>user_stores</code> join (multi-user/multi-store)</li>
+        <li>QR code generation via <code>eqrcode 0.2.1</code> — SVG served at <code>/stores/:id/qr</code></li>
+        <li><code>job_postings</code> — title, employment type, status, screening prompt, video flag</li>
+        <li><code>screening_questions</code> — superuser-managed library of yes/no + short-answer questions</li>
+        <li><code>job_posting_screening_questions</code> — ordered join between postings and questions</li>
+        <li>Superuser admin routes under <code>/admin/*</code> (LiveView stubs, all wired)</li>
+        <li>Public applicant landing route <code>/apply/:store_slug</code> (no auth)</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ─── Database ─────────────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <span class="badge badge-mig">Migrations</span>
+      <h2>Database Changes</h2>
+    </div>
+    <div class="section-body">
+      <table>
+        <thead>
+          <tr>
+            <th>Migration</th>
+            <th>Table</th>
+            <th>Key Columns</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>20260519010000</code></td>
+            <td>alter <code>users</code></td>
+            <td><code>superuser bool default false</code>, <code>subscription_active bool default false</code></td>
+          </tr>
+          <tr>
+            <td><code>20260519020000</code></td>
+            <td>create <code>stores</code></td>
+            <td><code>name</code>, <code>slug</code> (unique), <code>default_communication_prompt</code></td>
+          </tr>
+          <tr>
+            <td><code>20260519030000</code></td>
+            <td>create <code>user_stores</code></td>
+            <td><code>user_id FK</code>, <code>store_id FK</code>, <code>role</code> (owner/manager) — unique (user, store)</td>
+          </tr>
+          <tr>
+            <td><code>20260519040000</code></td>
+            <td>create <code>job_postings</code></td>
+            <td><code>title</code>, <code>employment_type</code>, <code>status</code>, <code>is_similar</code>, <code>communication_prompt</code>, <code>video_required</code>, <code>store_id FK</code></td>
+          </tr>
+          <tr>
+            <td><code>20260519050000</code></td>
+            <td>create <code>screening_questions</code></td>
+            <td><code>question_text</code>, <code>question_type</code> (yes_no/short_answer), <code>is_active</code>, <code>created_by_id FK</code></td>
+          </tr>
+          <tr>
+            <td><code>20260519060000</code></td>
+            <td>create <code>job_posting_screening_questions</code></td>
+            <td><code>job_posting_id FK</code>, <code>screening_question_id FK</code>, <code>display_order</code> — unique (posting, question)</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">All enum columns use Elixir <code>Ecto.Enum</code> in the schema; stored as strings in Postgres.</p>
+    </div>
+  </section>
+
+  <!-- ─── Schemas ──────────────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <span class="badge badge-schema">Schemas</span>
+      <h2>New Schema Modules</h2>
+    </div>
+    <div class="section-body">
+      <div class="file-list">
+
+        <div class="file-entry">
+          <div>
+            <div class="file-path">lib/recruitment/stores/store.ex</div>
+            <div class="file-desc">
+              <code>Recruitment.Stores.Store</code> — name, slug, default_communication_prompt.
+              <code>has_many :job_postings</code>, <code>has_many :user_stores</code>.
+            </div>
+          </div>
+          <span class="badge badge-new">new</span>
+        </div>
+
+        <div class="file-entry">
+          <div>
+            <div class="file-path">lib/recruitment/stores/user_store.ex</div>
+            <div class="file-desc">
+              <code>Recruitment.Stores.UserStore</code> — join between <code>users</code> and <code>stores</code>.
+              Role field is <code>Ecto.Enum [:owner, :manager]</code>.
+            </div>
+          </div>
+          <span class="badge badge-new">new</span>
+        </div>
+
+        <div class="file-entry">
+          <div>
+            <div class="file-path">lib/recruitment/jobs/job_posting.ex</div>
+            <div class="file-desc">
+              <code>Recruitment.Jobs.JobPosting</code> — <code>employment_type</code> enum (full_time/part_time/casual),
+              <code>status</code> enum (open/paused/closed), <code>is_similar</code> flag,
+              optional <code>communication_prompt</code> (falls back to store default when nil).
+              <code>belongs_to :store</code>, <code>has_many</code> through to screening questions.
+            </div>
+          </div>
+          <span class="badge badge-new">new</span>
+        </div>
+
+        <div class="file-entry">
+          <div>
+            <div class="file-path">lib/recruitment/jobs/screening_question.ex</div>
+            <div class="file-desc">
+              <code>Recruitment.Jobs.ScreeningQuestion</code> — <code>question_type</code> enum (yes_no/short_answer),
+              <code>is_active</code> (soft-delete), <code>created_by_id</code> FK to the superuser who created it.
+            </div>
+          </div>
+          <span class="badge badge-new">new</span>
+        </div>
+
+        <div class="file-entry">
+          <div>
+            <div class="file-path">lib/recruitment/jobs/job_posting_screening_question.ex</div>
+            <div class="file-desc">
+              <code>Recruitment.Jobs.JobPostingScreeningQuestion</code> — ordered join.
+              <code>display_order</code> controls the question sequence shown to applicants.
+              Unique constraint on (job_posting_id, screening_question_id).
+            </div>
+          </div>
+          <span class="badge badge-new">new</span>
+        </div>
+
+        <div class="file-entry">
+          <div>
+            <div class="file-path">lib/recruitment/accounts/user.ex</div>
+            <div class="file-desc">
+              Added <code>superuser :boolean</code>, <code>subscription_active :boolean</code> fields.
+              New <code>admin_changeset/2</code> — the only changeset that casts these two fields.
+            </div>
+          </div>
+          <span class="badge badge-mod">modified</span>
+        </div>
+
+        <div class="file-entry">
+          <div>
+            <div class="file-path">lib/recruitment/accounts/scope.ex</div>
+            <div class="file-desc">
+              Added <code>superuser?/1</code> — pattern-matches on <code>%Scope{user: %User{superuser: true}}</code>.
+              Used by both the auth plug and the context layer to guard privileged operations.
+            </div>
+          </div>
+          <span class="badge badge-mod">modified</span>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Contexts ─────────────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <span class="badge badge-new">New</span>
+      <h2>Context Modules</h2>
+    </div>
+    <div class="section-body">
+
+      <p class="sub-heading">Recruitment.Accounts additions — lib/recruitment/accounts.ex</p>
+      <table>
+        <thead><tr><th>Function</th><th>Guard</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>list_users/1</code></td><td>superuser scope</td><td>Returns all users ordered by insertion date.</td></tr>
+          <tr><td><code>set_superuser/3</code></td><td>superuser scope</td><td>Toggles <code>superuser</code> flag on a user via <code>admin_changeset</code>.</td></tr>
+          <tr><td><code>set_subscription_active/3</code></td><td>superuser scope</td><td>Toggles <code>subscription_active</code> flag on a user.</td></tr>
+          <tr><td><code>create_store_owner/3</code></td><td>superuser scope</td><td>Registers a new user and returns <code>{:ok, {user, magic_link_url}}</code>. The URL is passed back to the admin view to display — no email sent.</td></tr>
+        </tbody>
+      </table>
+
+      <p class="sub-heading" style="margin-top:1.25rem">Recruitment.Stores — lib/recruitment/stores.ex</p>
+      <table>
+        <thead><tr><th>Function</th><th>Guard</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>list_stores/1</code></td><td>scope</td><td>Superusers see all stores; store users see only their own via <code>user_stores</code> join.</td></tr>
+          <tr><td><code>get_store!/1</code></td><td>—</td><td>Get store by id; raises on miss.</td></tr>
+          <tr><td><code>get_store_by_slug/1</code></td><td>—</td><td>Get store by slug; returns nil on miss (used by the public <code>/apply</code> route).</td></tr>
+          <tr><td><code>create_store/2</code></td><td>superuser scope</td><td>Inserts a store row.</td></tr>
+          <tr><td><code>update_store/3</code></td><td>superuser scope</td><td>Updates a store row.</td></tr>
+          <tr><td><code>add_user_to_store/3</code></td><td>—</td><td>Creates a <code>user_stores</code> join record at a given role.</td></tr>
+          <tr><td><code>generate_qr_code/2</code></td><td>—</td><td>Returns <code>{:ok, svg_string}</code> for the URL <code>base_url/apply/slug</code> using <code>EQRCode</code>.</td></tr>
+        </tbody>
+      </table>
+
+      <p class="sub-heading" style="margin-top:1.25rem">Recruitment.Jobs — lib/recruitment/jobs.ex</p>
+      <table>
+        <thead><tr><th>Function</th><th>Guard</th><th>Description</th></tr></thead>
+        <tbody>
+          <tr><td><code>list_job_postings/1</code></td><td>—</td><td>All postings for a store_id, newest first.</td></tr>
+          <tr><td><code>get_job_posting!/1</code></td><td>—</td><td>Single posting; raises on miss.</td></tr>
+          <tr><td><code>create_job_posting/2</code></td><td>—</td><td>Creates a posting scoped to a store struct.</td></tr>
+          <tr><td><code>update_job_posting/2</code></td><td>—</td><td>Updates title, status, employment type etc.</td></tr>
+          <tr><td><code>list_screening_questions/0</code></td><td>—</td><td>All active questions, alpha sorted.</td></tr>
+          <tr><td><code>get_screening_question!/1</code></td><td>—</td><td>Single question; raises on miss.</td></tr>
+          <tr><td><code>create_screening_question/2</code></td><td>superuser scope</td><td>Creates question, sets <code>created_by_id</code> from scope.</td></tr>
+          <tr><td><code>update_screening_question/3</code></td><td>superuser scope</td><td>Updates question text or type.</td></tr>
+          <tr><td><code>deactivate_screening_question/2</code></td><td>superuser scope</td><td>Soft-deletes by setting <code>is_active: false</code>.</td></tr>
+          <tr><td><code>add_screening_question/3</code></td><td>—</td><td>Attaches a question to a posting with an optional display order.</td></tr>
+          <tr><td><code>remove_screening_question/2</code></td><td>—</td><td>Detaches a question from a posting.</td></tr>
+        </tbody>
+      </table>
+
+    </div>
+  </section>
+
+  <!-- ─── Auth ─────────────────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <span class="badge badge-mod">Auth</span>
+      <h2>Authentication &amp; Authorization</h2>
+    </div>
+    <div class="section-body">
+
+      <p class="sub-heading">New plug — lib/recruitment_web/user_auth.ex</p>
+      <pre><span class="kw">def</span> <span class="fn">require_superuser</span>(conn, _opts) <span class="kw">do</span>
+  <span class="kw">if</span> conn.assigns.current_scope &amp;&amp; Scope.superuser?(conn.assigns.current_scope) <span class="kw">do</span>
+    conn
+  <span class="kw">else</span>
+    conn
+    |&gt; put_flash(:error, <span class="str">"You must be a superuser to access this page."</span>)
+    |&gt; redirect(to: ~p<span class="str">"/"</span>)
+    |&gt; halt()
+  <span class="kw">end</span>
+<span class="kw">end</span></pre>
+
+      <p class="sub-heading" style="margin-top:1.25rem">How superuser guards work</p>
+      <p style="font-size:0.87rem;color:#374151;margin-top:0.4rem">
+        The <code>Scope.superuser?/1</code> predicate is the single source of truth.
+        The router pipeline calls <code>require_authenticated_user</code> first (redirects to login if no session),
+        then <code>require_superuser</code> (redirects to home with flash if authenticated but not superuser).
+        Context functions also assert <code>true = Scope.superuser?(scope)</code> — a FunctionClauseError
+        is raised if the assertion fails, making it impossible to accidentally call a privileged function
+        without the right scope.
+      </p>
+      <p class="note">
+        Bootstrapping: seed the first superuser directly in iex —
+        <code>Repo.update_all(from(u in User, where: u.email == "you@example.com"), set: [superuser: true])</code>.
+        After that all promotion/demotion happens through the admin UI.
+      </p>
+    </div>
+  </section>
+
+  <!-- ─── Routes ───────────────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <span class="badge badge-route">Routes</span>
+      <h2>New Routes</h2>
+    </div>
+    <div class="section-body">
+      <table>
+        <thead><tr><th>Method</th><th>Path</th><th>Handler</th><th>Auth</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="method get">GET</span></td>
+            <td><code>/stores/:id/qr</code></td>
+            <td><code>StoreQRController.show</code></td>
+            <td>Authenticated user</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/apply/:store_slug</code></td>
+            <td><code>ApplyLive</code></td>
+            <td>Public (no login)</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/admin</code></td>
+            <td><code>Admin.DashboardLive</code></td>
+            <td>Superuser</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/admin/users</code></td>
+            <td><code>Admin.UsersLive</code></td>
+            <td>Superuser</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/admin/users/:id</code></td>
+            <td><code>Admin.UserShowLive</code></td>
+            <td>Superuser</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/admin/stores</code></td>
+            <td><code>Admin.StoresLive</code></td>
+            <td>Superuser</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/admin/stores/new</code></td>
+            <td><code>Admin.StoreNewLive</code></td>
+            <td>Superuser</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/admin/screening-questions</code></td>
+            <td><code>Admin.ScreeningQuestionsLive</code></td>
+            <td>Superuser</td>
+          </tr>
+          <tr>
+            <td><span class="method live">LIVE</span></td>
+            <td><code>/admin/screening-questions/new</code></td>
+            <td><code>Admin.ScreeningQuestionNewLive</code></td>
+            <td>Superuser</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">
+        The QR SVG is returned with <code>content-type: image/svg+xml</code>.
+        To get a printable PNG, pipe through <code>rsvg-convert</code> or use a frontend
+        <code>canvas</code> export — no additional deps needed server-side.
+      </p>
+    </div>
+  </section>
+
+  <!-- ─── QR Code ──────────────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <span class="badge badge-new">QR</span>
+      <h2>QR Code Generation</h2>
+    </div>
+    <div class="section-body">
+      <p style="font-size:0.87rem;color:#374151;">
+        Dep: <code>eqrcode 0.2.1</code>. The encoded URL is <code>https://&lt;host&gt;/apply/&lt;store-slug&gt;</code>.
+        Generation is synchronous and cheap — SVGs are ~4 KB. No caching needed at this scale.
+      </p>
+      <pre><span class="comment"># Recruitment.Stores.generate_qr_code/2</span>
+<span class="kw">def</span> <span class="fn">generate_qr_code</span>(%Store{} = store, base_url) <span class="kw">do</span>
+  url = <span class="str">"#{base_url}/apply/#{store.slug}"</span>
+
+  svg =
+    url
+    |&gt; EQRCode.encode()
+    |&gt; EQRCode.svg(width: 300)
+
+  {:ok, svg}
+<span class="kw">end</span></pre>
+      <p style="font-size:0.87rem;color:#374151;margin-top:0.75rem">
+        The controller at <code>GET /stores/:id/qr</code> calls this function and sends the SVG directly,
+        so store owners can embed it in an <code>&lt;img src="/stores/42/qr"&gt;</code> tag or open it in a new tab for printing.
+      </p>
+    </div>
+  </section>
+
+  <!-- ─── File Manifest ────────────────────────────────────── -->
+  <section>
+    <div class="section-header">
+      <span class="badge badge-mod">All files</span>
+      <h2>Full Change Manifest</h2>
+    </div>
+    <div class="section-body">
+      <p class="sub-heading">New files</p>
+      <div class="file-list">
+        <div class="file-entry"><div><div class="file-path">priv/repo/migrations/20260519010000_add_superuser_and_subscription_to_users.exs</div></div><span class="badge badge-mig">migration</span></div>
+        <div class="file-entry"><div><div class="file-path">priv/repo/migrations/20260519020000_create_stores.exs</div></div><span class="badge badge-mig">migration</span></div>
+        <div class="file-entry"><div><div class="file-path">priv/repo/migrations/20260519030000_create_user_stores.exs</div></div><span class="badge badge-mig">migration</span></div>
+        <div class="file-entry"><div><div class="file-path">priv/repo/migrations/20260519040000_create_job_postings.exs</div></div><span class="badge badge-mig">migration</span></div>
+        <div class="file-entry"><div><div class="file-path">priv/repo/migrations/20260519050000_create_screening_questions.exs</div></div><span class="badge badge-mig">migration</span></div>
+        <div class="file-entry"><div><div class="file-path">priv/repo/migrations/20260519060000_create_job_posting_screening_questions.exs</div></div><span class="badge badge-mig">migration</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment/stores/store.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment/stores/user_store.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment/stores.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment/jobs/job_posting.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment/jobs/screening_question.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment/jobs/job_posting_screening_question.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment/jobs.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/controllers/store_qr_controller.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/apply_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/dashboard_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/users_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/user_show_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/stores_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/store_new_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/screening_questions_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/live/admin/screening_question_new_live.ex</div></div><span class="badge badge-new">new</span></div>
+        <div class="file-entry"><div><div class="file-path">docs/backend.html</div></div><span class="badge badge-new">new</span></div>
+      </div>
+
+      <p class="sub-heading" style="margin-top:1.25rem">Modified files</p>
+      <div class="file-list">
+        <div class="file-entry"><div><div class="file-path">mix.exs</div><div class="file-desc">Added <code>{:eqrcode, "~> 0.1"}</code> dep</div></div><span class="badge badge-mod">modified</span></div>
+        <div class="file-entry"><div><div class="file-path">mix.lock</div><div class="file-desc">Resolved eqrcode 0.2.1</div></div><span class="badge badge-mod">modified</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment/accounts/user.ex</div><div class="file-desc">Added <code>superuser</code>, <code>subscription_active</code> fields + <code>admin_changeset/2</code></div></div><span class="badge badge-mod">modified</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment/accounts/scope.ex</div><div class="file-desc">Added <code>superuser?/1</code> predicate</div></div><span class="badge badge-mod">modified</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment/accounts.ex</div><div class="file-desc">Added <code>list_users/1</code>, <code>set_superuser/3</code>, <code>set_subscription_active/3</code>, <code>create_store_owner/3</code></div></div><span class="badge badge-mod">modified</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/user_auth.ex</div><div class="file-desc">Added <code>require_superuser/2</code> plug</div></div><span class="badge badge-mod">modified</span></div>
+        <div class="file-entry"><div><div class="file-path">lib/recruitment_web/router.ex</div><div class="file-desc">Added <code>:superuser</code> pipeline, <code>/admin/*</code> scope, <code>/stores/:id/qr</code>, <code>/apply/:store_slug</code></div></div><span class="badge badge-mod">modified</span></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</body>
+</html>

@@ -30,4 +30,7 @@ defmodule Recruitment.Accounts.Scope do
   end
 
   def for_user(nil), do: nil
+
+  def superuser?(%__MODULE__{user: %User{superuser: true}}), do: true
+  def superuser?(_), do: false
 end

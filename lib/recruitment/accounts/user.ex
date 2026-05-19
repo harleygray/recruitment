@@ -8,6 +8,8 @@ defmodule Recruitment.Accounts.User do
     field :hashed_password, :string, redact: true
     field :confirmed_at, :utc_datetime
     field :authenticated_at, :utc_datetime, virtual: true
+    field :superuser, :boolean, default: false
+    field :subscription_active, :boolean, default: false
 
     timestamps(type: :utc_datetime)
   end
@@ -128,5 +130,13 @@ defmodule Recruitment.Accounts.User do
   def valid_password?(_, _) do
     Bcrypt.no_user_verify()
     false
+  end
+
+  @doc """
+  Changeset for superuser-only admin operations (toggling superuser and subscription flags).
+  """
+  def admin_changeset(user, attrs) do
+    user
+    |> cast(attrs, [:superuser, :subscription_active])
   end
 end

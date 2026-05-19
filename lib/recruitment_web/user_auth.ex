@@ -167,6 +167,21 @@ defmodule RecruitmentWeb.UserAuth do
   end
 
   @doc """
+  Plug for routes that require the user to be a superuser.
+  Must be used after require_authenticated_user.
+  """
+  def require_superuser(conn, _opts) do
+    if conn.assigns.current_scope && Scope.superuser?(conn.assigns.current_scope) do
+      conn
+    else
+      conn
+      |> put_flash(:error, "You must be a superuser to access this page.")
+      |> redirect(to: ~p"/")
+      |> halt()
+    end
+  end
+
+  @doc """
   Plug for routes that require sudo mode.
   """
   def require_sudo_mode(conn, _opts) do

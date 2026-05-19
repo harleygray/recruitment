@@ -6,7 +6,7 @@ defmodule Recruitment.Accounts do
   import Ecto.Query, warn: false
   alias Recruitment.Repo
 
-  alias Recruitment.Accounts.{User, UserToken, UserNotifier}
+  alias Recruitment.Accounts.{User, UserToken, UserNotifier, Scope}
 
   ## Database getters
 
@@ -279,6 +279,61 @@ defmodule Recruitment.Accounts do
   def delete_user_session_token(token) do
     Repo.delete_all(from(UserToken, where: [token: ^token, context: "session"]))
     :ok
+  end
+
+  ## Superuser administration
+
+  @doc """
+  Lists all users. Requires a superuser scope.
+  """
+  def list_users(%Scope{} = scope) do
+    true = Scope.superuser?(scope)
+    Repo.all(from u in User, order_by: [desc: u.inserted_at])
+  end
+
+  @doc """
+  Sets the superuser flag on a user. Requires a superuser scope.
+  A superuser cannot demote themselves.
+  """
+  def set_superuser(%Scope{} = scope, %User{} = target, bool) when is_boolean(bool) do
+    true = Scope.superuser?(scope)
+
+    target
+    |> User.admin_changeset(%{superuser: bool})
+    |> Repo.update()
+  end
+
+  @doc """
+  Sets the subscription_active flag on a user. Requires a superuser scope.
+  """
+  def set_subscription_active(%Scope{} = scope, %User{} = target, bool) when is_boolean(bool) do
+    true = Scope.superuser?(scope)
+
+    target
+    |> User.admin_changeset(%{subscription_active: bool})
+    |> Repo.update()
+  end
+
+  @doc """
+  Creates a store owner account and returns a magic-link URL for first login.
+
+  The `login_url_fun` receives the encoded token and should return the full URL,
+  e.g. `&url(~p"/users/log-in/\#{&1}")`. The returned URL can be displayed in the
+  admin UI for the superuser to share with the new store owner.
+
+  Returns `{:ok, {user, login_url}}` or `{:error, changeset}`.
+  """
+  def create_store_owner(%Scope{} = scope, attrs, login_url_fun)
+      when is_function(login_url_fun, 1) do
+    true = Scope.superuser?(scope)
+
+    Repo.transact(fn ->
+      with {:ok, user} <- register_user(attrs) do
+        {encoded_token, user_token} = UserToken.build_email_token(user, "login")
+        Repo.insert!(user_token)
+        {:ok, {user, login_url_fun.(encoded_token)}}
+      end
+    end)
   end
 
   ## Token helper

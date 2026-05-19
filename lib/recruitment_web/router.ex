@@ -17,10 +17,38 @@ defmodule RecruitmentWeb.Router do
     plug :accepts, ["json"]
   end
 
+  pipeline :superuser do
+    plug :require_authenticated_user
+    plug :require_superuser
+  end
+
   scope "/", RecruitmentWeb do
     pipe_through :browser
 
     live "/", HomeLive
+
+    # Public QR applicant landing — no login required
+    live "/apply/:store_slug", ApplyLive
+  end
+
+  # QR code image endpoint — requires authentication
+  scope "/", RecruitmentWeb do
+    pipe_through [:browser, :require_authenticated_user]
+
+    get "/stores/:id/qr", StoreQRController, :show
+  end
+
+  # Superuser admin panel
+  scope "/admin", RecruitmentWeb.Admin do
+    pipe_through [:browser, :superuser]
+
+    live "/", DashboardLive
+    live "/users", UsersLive
+    live "/users/:id", UserShowLive
+    live "/stores", StoresLive
+    live "/stores/new", StoreNewLive
+    live "/screening-questions", ScreeningQuestionsLive
+    live "/screening-questions/new", ScreeningQuestionNewLive
   end
 
   # Other scopes may use custom stacks.
